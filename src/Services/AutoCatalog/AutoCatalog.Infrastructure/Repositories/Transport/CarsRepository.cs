@@ -9,9 +9,9 @@ namespace AutoCatalog.Infrastructure.Repositories.Transport;
 
 public class CarsRepository(AppDbContext context) : ICarsRepository
 {
-    public async Task<Result<Car, Error>> GetByIdAsync(Guid id, CancellationToken cancellationToken = default)
+    public Task<Result<Car, Error>> GetByIdAsync(Guid id, CancellationToken cancellationToken = default)
     {
-        var car = await context.Cars
+        var cars = context.Cars
             .AsNoTracking()
             .Include(c => c.Brand)
             .Include(c => c.Model)
@@ -19,17 +19,13 @@ public class CarsRepository(AppDbContext context) : ICarsRepository
             .Include(c => c.Engine).ThenInclude(e => e.FuelType)
             .Include(c => c.TransmissionType)
             .Include(c => c.DriveType)
-            .Include(c => c.BodyType)
-            .FirstOrDefaultAsync(c => c.Id == id, cancellationToken);
-        if (car == null)
-        {
-            return Result.Failure<Car, Error>(Error.NotFound(
-                nameof(Car).ToLower(),
-                $"Car with id {id} not found."));
-        }
+            .Include(c => c.BodyType);
 
-        return Result.Success<Car, Error>(car);
+        return FindByIdAsync(cars, id, cancellationToken);
     }
+
+    public Task<Result<Car, Error>> GetByIdForUpdateAsync(Guid id, CancellationToken cancellationToken) =>
+        FindByIdAsync(context.Cars.AsTracking(), id, cancellationToken);
 
     public async Task<Result<List<Car>, Error>> GetAllAsync(
         CarFilter filter,
@@ -79,5 +75,16 @@ public class CarsRepository(AppDbContext context) : ICarsRepository
         context.Cars.Remove(car);
         await context.SaveChangesAsync(cancellationToken);
         return Result.Success<Unit, Error>(Unit.Value);
+    }
+
+    private static async Task<Result<Car, Error>> FindByIdAsync(
+        IQueryable<Car> cars,
+        Guid id,
+        CancellationToken cancellationToken)
+    {
+        var car = await cars.FirstOrDefaultAsync(item => item.Id == id, cancellationToken);
+        return car is null
+            ? Result.Failure<Car, Error>(Error.NotFound(nameof(Car).ToLower(), $"Car with id {id} not found."))
+            : Result.Success<Car, Error>(car);
     }
 }
