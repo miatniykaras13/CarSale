@@ -1,4 +1,16 @@
 services:
+  apigateway:
+    restart: always
+    environment:
+      - ASPNETCORE_HTTP_PORTS=
+      - ASPNETCORE_HTTPS_PORTS=8081
+      - ASPNETCORE_Kestrel__Certificates__Default__Path=/https/aspnetapp.pfx
+      - ASPNETCORE_Kestrel__Certificates__Default__Password=${GATEWAY_HTTPS_CERT_PASSWORD}
+    ports:
+      - "6064:8081"
+    volumes:
+      - ${USERPROFILE}/.aspnet/https/:/https/:ro
+
   rabbitmq:
     container_name: rabbitmq
     restart: always
@@ -107,9 +119,6 @@ services:
       - Authentication__ValidIssuer=http://localhost:8080/realms/carsale
       - FileStorage__Endpoint=https://filemanagement.grpc:8081
       - RabbitMQ__Host=amqp://rabbitmq:5672
-    ports:
-      - "6000:8080"
-      - "6060:8081"
     volumes:
       - ${APPDATA}/Microsoft/UserSecrets/:/home/app/.microsoft/usersecrets
       - ${USERPROFILE}/.aspnet/https/:/https/
@@ -143,9 +152,7 @@ services:
       - Authentication__MetadataAddress=http://keycloak:8080/realms/carsale/.well-known/openid-configuration
       - Authentication__ValidIssuer=http://localhost:8080/realms/carsale
       - AutoCatalog__Endpoint=https://autocatalog.web:8081
-    ports:
-      - "6002:8080"
-      - "6062:8081"
+      - HttpsRedirection__Enabled=false
     volumes:
       - ${APPDATA}/Microsoft/UserSecrets/:/home/app/.microsoft/usersecrets
       - ${USERPROFILE}/.aspnet/https/:/https/
@@ -312,9 +319,7 @@ services:
       - Keycloak__SwaggerClientId=swagger-profile-service
       - Keycloak__AuthorizationUrl=http://localhost:8080/realms/carsale/protocol/openid-connect/auth
       - Keycloak__TokenUrl=http://localhost:8080/realms/carsale/protocol/openid-connect/token
-    ports:
-      - "6003:8080"
-      - "6063:8081"
+      - HttpsRedirection__Enabled=false
     volumes:
       - ${APPDATA}/Microsoft/UserSecrets/:/home/app/.microsoft/usersecrets
       - ${USERPROFILE}/.aspnet/https/:/https/

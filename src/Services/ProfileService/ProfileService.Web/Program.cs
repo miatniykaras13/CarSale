@@ -14,9 +14,9 @@ var app = builder.Build();
 
 app.UseExceptionHandler();
 
+app.UseSwagger();
 if (app.Environment.IsDevelopment())
 {
-    app.UseSwagger();
     app.UseSwaggerUI(Theme.Dark, options =>
     {
         options.OAuthClientId(configuration["Keycloak:SwaggerClientId"]!);
@@ -29,7 +29,10 @@ if (app.Environment.IsDevelopment())
 
 app.UseServiceHealthChecks();
 
-app.UseHttpsRedirection();
+if (configuration.GetValue("HttpsRedirection:Enabled", true))
+{
+    app.UseHttpsRedirection();
+}
 
 app.UseAuthentication();
 app.UseAuthorization();

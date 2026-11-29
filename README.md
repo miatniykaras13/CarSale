@@ -28,16 +28,18 @@ Ad Service uses Clean Architecture, DDD, and CQRS. Auto Catalog organizes its en
 
 ### API access and identity
 
-The client obtains an access token from Keycloak and sends it to protected REST endpoints. A buyer can read a published ad without signing in.
+The client obtains an access token from Keycloak and sends it to protected REST endpoints through the YARP gateway. The downstream service validates the token and applies its authorization policies. A buyer can read a published ad without signing in.
 
 ```mermaid
 flowchart LR
     Client["API client"]
     Keycloak["Keycloak"]
+    Gateway["YARP API gateway"]
     APIs["REST APIs<br/>Ad Service · Auto Catalog · Profile Service"]
 
     Client <-->|"OIDC sign-in and access token"| Keycloak
-    Client -->|"HTTPS · REST requests"| APIs
+    Client -->|"HTTPS · /api"| Gateway
+    Gateway -->|"HTTP · Docker network"| APIs
     APIs -->|"OIDC metadata and signing keys"| Keycloak
 ```
 
@@ -94,11 +96,11 @@ flowchart LR
 | Approve and publish | `POST /ads/{adId}/publish`                     | A moderator moves the ad to `PUBLISHED`.                                                                                        |
 | View the ad         | `GET /ads/{adId}` and `GET /ads/{adId}/images` | A buyer can read the ad and retrieve its photos.                                                                                |
 
-Send the following request to Ad Service over HTTPS with a draft ID and the seller's access token. It selects the seeded Volkswagen Passat B5 restyling configuration and sets the year to 2004. [Seeded vehicles](src/Services/AutoCatalog/AutoCatalog.Infrastructure/Seeding/InitialData/Cars.cs) · [Seeded generations](src/Services/AutoCatalog/AutoCatalog.Infrastructure/Seeding/InitialData/Generations.cs)
+Send the following request through the gateway over HTTPS with a draft ID and the seller's access token. It selects the seeded Volkswagen Passat B5 restyling configuration and sets the year to 2004. [Seeded vehicles](src/Services/AutoCatalog/AutoCatalog.Infrastructure/Seeding/InitialData/Cars.cs) · [Seeded generations](src/Services/AutoCatalog/AutoCatalog.Infrastructure/Seeding/InitialData/Generations.cs)
 
 ```http
-PATCH /ads/{adId}/car HTTP/1.1
-Host: localhost:6062
+PATCH /api/ads/{adId}/car HTTP/1.1
+Host: localhost:6064
 Authorization: Bearer <access_token>
 Content-Type: application/merge-patch+json
 
@@ -208,8 +210,8 @@ Docker Compose defines the development stack. The development override mounts lo
 
 1. Create a `.env` file in the repository root. Run `docker compose config --variables` to see the variables used by Compose.
 2. Set the PostgreSQL database names, users, and passwords. Set `AUTOCATALOG_POSTGRES_SERVER`, `ADSERVICE_POSTGRES_SERVER`, `PROFILESERVICE_POSTGRES_SERVER`, and `KEYCLOAK_POSTGRES_SERVER` to `autocatalogdb`, `adservicedb`, `profileservicedb`, and `keycloakdb` respectively.
-3. Set `RABBITMQ_DEFAULT_USER` and `RABBITMQ_DEFAULT_PASS`. Configure the same values as `RabbitMQ:Username` and `RabbitMQ:Password` for Ad Service and Auto Catalog. Set `KEYCLOAK_ADMIN_SECRET` to the secret for the `profile-service` client in Keycloak. Set `Minio:AccessKey` and `Minio:SecretKey` for File Management to match the MinIO instance.
-4. Place `aspnetapp.pfx` under `${USERPROFILE}/.aspnet/https/` and set `Kestrel:Certificates:Default:Password` for the .NET services. The Compose override mounts user secrets from `${APPDATA}/Microsoft/UserSecrets/`.
+3. Set `RABBITMQ_DEFAULT_USER` and `RABBITMQ_DEFAULT_PASS`. Configure the same values as `RabbitMQ:Username` and `RabbitMQ:Password` for Ad Service and Auto Catalog. Set `KEYCLOAK_ADMIN_SECRET` to the secret for the `profile-service` client in Keycloak. For File Management, set `Minio:AccessKey` and `Minio:SecretKey` to match the MinIO instance and set `Minio:UseSSL` to `false` for the local HTTP endpoint.
+4. Place `aspnetapp.pfx` under `${USERPROFILE}/.aspnet/https/` and set its password as `GATEWAY_HTTPS_CERT_PASSWORD` in `.env` and as `Kestrel:Certificates:Default:Password` in the .NET service user secrets. The Compose override mounts user secrets from `${APPDATA}/Microsoft/UserSecrets/`.
 5. Validate the configuration and start the stack.
 
     ```bash
@@ -217,18 +219,31 @@ Docker Compose defines the development stack. The development override mounts lo
     docker compose up --build
     ```
 
-| Service                    | Local address                 |
-| -------------------------- | ----------------------------- |
-| Ad Service Swagger UI      | `https://localhost:6062/docs` |
-| Auto Catalog Swagger UI    | `https://localhost:6060/docs` |
-| Profile Service Swagger UI | `https://localhost:6063/docs` |
-| File Management gRPC       | `https://localhost:6061`      |
-| Keycloak                   | `http://localhost:8080`       |
-| RabbitMQ management        | `http://localhost:15672`      |
-| MinIO console              | `http://localhost:9001`       |
+| Service              | Local address                   |
+| -------------------- | ------------------------------- |
+| REST API gateway     | `https://localhost:6064/api`    |
+| Swagger UI           | `https://localhost:6064/docs`   |
+| REST service health  | `https://localhost:6064/health` |
+| File Management gRPC | `https://localhost:6061`        |
+| Keycloak             | `http://localhost:8080`         |
+| RabbitMQ management  | `http://localhost:15672`        |
+| MinIO console        | `http://localhost:9001`         |
+
+### API requests and Swagger
+
+Open `/docs` and choose Ad Service, Auto Catalog, or Profile Service. Select **Authorize** once to sign in through Keycloak, then use **Try it out** across the three documents. Swagger UI saves the authorization in the browser. Select **Logout** in the authorization dialog to clear it. The public OpenAPI endpoints are `/openapi/ad-service.json`, `/openapi/auto-catalog.json`, and `/openapi/profile-service.json`.
+
+For an existing `carsale` realm, Keycloak skips startup import. In the Keycloak admin console, create an OpenID Connect client named `swagger-gateway` with client authentication off, Standard flow on, and PKCE set to `S256`. Set its valid redirect URI to `https://localhost:6064/docs/oauth2-redirect.html` and Web origin to `https://localhost:6064`. Assign `adservice.FullAccess`, `autocatalog.FullAccess`, and `profileService.FullAccess` as default client scopes. For another environment, configure the gateway's `Keycloak__RealmUrl` and register the corresponding Swagger callback and origin in Keycloak.
+
+```bash
+curl https://localhost:6064/api/brands
+curl -H "Authorization: Bearer $ACCESS_TOKEN" https://localhost:6064/api/profiles/me
+curl -i https://localhost:6064/health
+```
+
+The examples assume the local HTTPS certificate is trusted. `/health` returns `200` when all three REST services are healthy and `503` when any check fails. Each service's status appears in the response.
 
 ## Roadmap
 
 - Connect Ad Service to Profile Service for seller data.
-- Add YARP as a reverse proxy.
 - Build a web UI for browsing, creating, and moderating ads.

@@ -1,4 +1,9 @@
 services:
+  apigateway:
+    image: apigateway
+    build:
+      context: .
+      dockerfile: src/ApiGateway/ApiGateway/Dockerfile
   
   rabbitmq:
     image: rabbitmq:latest

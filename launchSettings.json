@@ -4,6 +4,7 @@
       "commandName": "DockerCompose",
       "commandVersion": "1.0",
       "serviceActions": {
+        "apigateway": "StartWithoutDebugging",
         "autocatalog.web": "StartDebugging",
         "filemanagement.grpc": "StartDebugging"
       }
