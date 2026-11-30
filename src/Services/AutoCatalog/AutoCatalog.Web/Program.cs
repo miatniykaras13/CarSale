@@ -23,9 +23,9 @@ app.UseAuthorization();
 
 app.MapCarter();
 
+app.UseSwagger();
 if (app.Environment.IsDevelopment())
 {
-    app.UseSwagger();
     app.UseSwaggerUI(Theme.Dark, options =>
     {
         options.OAuthClientId("swagger");

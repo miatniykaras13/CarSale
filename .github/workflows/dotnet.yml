@@ -49,3 +49,6 @@ jobs:
       env:
         AD_SERVICE_TEST_POSTGRES: Host=localhost;Port=5432;Database=ads_tests;Username=postgres;Password=ads_tests
       run: dotnet test ./src/Services/AdService/AdService.Tests/AdService.Tests.csproj --verbosity normal
+
+    - name: Test API gateway
+      run: dotnet test ./src/ApiGateway/ApiGateway.Tests/ApiGateway.Tests.csproj --verbosity normal

@@ -1288,6 +1288,37 @@
       ]
     },
     {
+      "id": "d8e3f33e-5b0b-4846-8ce0-f26107972e92",
+      "clientId": "swagger-gateway",
+      "name": "CarSale Gateway Swagger",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "redirectUris": [
+        "https://localhost:6064/docs/oauth2-redirect.html"
+      ],
+      "webOrigins": [
+        "https://localhost:6064"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256"
+      },
+      "fullScopeAllowed": true,
+      "defaultClientScopes": [
+        "web-origins",
+        "profile",
+        "roles",
+        "basic",
+        "adservice.FullAccess",
+        "autocatalog.FullAccess",
+        "profileService.FullAccess"
+      ]
+    },
+    {
       "id": "eed85021-f5d9-4e27-b880-11d19c50b87d",
       "clientId": "swagger-profile-service",
       "name": "",

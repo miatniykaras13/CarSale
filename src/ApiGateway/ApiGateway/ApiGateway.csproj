@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <ItemGroup>
+    <PackageReference Include="Swashbuckle.AspNetCore.SwaggerUI" Version="9.0.6" />
+    <PackageReference Include="Yarp.ReverseProxy" Version="2.3.0" />
+    <InternalsVisibleTo Include="ApiGateway.Tests" />
+  </ItemGroup>
+
+</Project>

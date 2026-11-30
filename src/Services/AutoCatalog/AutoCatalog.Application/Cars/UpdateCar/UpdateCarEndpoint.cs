@@ -28,7 +28,7 @@ public record UpdateCarResponse(Guid Id);
 public class UpdateCarEndpoint : ICarterModule
 {
     public void AddRoutes(IEndpointRouteBuilder app) =>
-        app.MapPut("/car/{id:guid}", async (
+        app.MapPut("/cars/{id:guid}", async (
                 HttpContext context,
                 [FromRoute] Guid id,
                 [FromBody] UpdateCarRequest request,

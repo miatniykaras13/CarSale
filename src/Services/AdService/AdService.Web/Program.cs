@@ -28,9 +28,9 @@ var app = builder.Build();
 
 app.UseExceptionHandler();
 
+app.UseSwagger();
 if (app.Environment.IsDevelopment())
 {
-    app.UseSwagger();
     app.UseSwaggerUI(Theme.Dark, options =>
     {
         options.OAuthClientId("swagger-ad-service");
@@ -46,7 +46,10 @@ app.MapCarter();
 app.UseAuthentication();
 app.UseAuthorization();
 
-app.UseHttpsRedirection();
+if (configuration.GetValue("HttpsRedirection:Enabled", true))
+{
+    app.UseHttpsRedirection();
+}
 
 await app.UseAsyncSeeding();
 

@@ -35,32 +35,13 @@ internal class UpdateCarCommandHandler(
 {
     public async Task<Result<Guid, List<Error>>> Handle(UpdateCarCommand command, CancellationToken cancellationToken)
     {
-        var brandTask = brandsRepository.GetByIdAsync(command.BrandId, cancellationToken);
-        var modelTask = modelsRepository.GetByIdAsync(command.ModelId, cancellationToken);
-        var generationTask = generationsRepository.GetByIdAsync(command.GenerationId, cancellationToken);
-        var engineTask = enginesRepository.GetByIdAsync(command.EngineId, cancellationToken);
-        var transmissionTypeTask =
-            transmissionTypesRepository.GetByIdAsync(command.TransmissionTypeId, cancellationToken);
-        var driveTypeTask = driveTypesRepository.GetByIdAsync(command.DriveTypeId, cancellationToken);
-        var bodyTypeTask = bodyTypesRepository.GetByIdAsync(command.BodyTypeId, cancellationToken);
-
-        await Task.WhenAll(
-            brandTask,
-            bodyTypeTask,
-            driveTypeTask,
-            engineTask,
-            generationTask,
-            transmissionTypeTask,
-            modelTask);
-
-        var brandResult = await brandTask;
-        var modelResult = await modelTask;
-        var generationResult = await generationTask;
-        var engineResult = await engineTask;
-        var transmissionTypeResult = await transmissionTypeTask;
-        var driveTypeResult = await driveTypeTask;
-        var bodyTypeResult = await bodyTypeTask;
-
+        var brandResult = await brandsRepository.GetByIdAsync(command.BrandId, cancellationToken);
+        var modelResult = await modelsRepository.GetByIdAsync(command.ModelId, cancellationToken);
+        var generationResult = await generationsRepository.GetByIdAsync(command.GenerationId, cancellationToken);
+        var engineResult = await enginesRepository.GetByIdAsync(command.EngineId, cancellationToken);
+        var transmissionTypeResult = await transmissionTypesRepository.GetByIdAsync(command.TransmissionTypeId, cancellationToken);
+        var driveTypeResult = await driveTypesRepository.GetByIdAsync(command.DriveTypeId, cancellationToken);
+        var bodyTypeResult = await bodyTypesRepository.GetByIdAsync(command.BodyTypeId, cancellationToken);
 
         if (brandResult.IsFailure)
             return Result.Failure<Guid, List<Error>>([brandResult.Error]);
@@ -116,7 +97,7 @@ internal class UpdateCarCommandHandler(
                 "Cannot change the engine id. Recreate the car."));
         }
 
-        var carResult = await carsRepository.GetByIdAsync(command.Id, cancellationToken);
+        var carResult = await carsRepository.GetByIdForUpdateAsync(command.Id, cancellationToken);
         if (carResult.IsFailure)
             return Result.Failure<Guid, List<Error>>([carResult.Error]);
         var car = carResult.Value;

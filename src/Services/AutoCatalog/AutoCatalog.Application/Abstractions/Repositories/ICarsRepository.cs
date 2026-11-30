@@ -8,4 +8,5 @@ namespace AutoCatalog.Application.Abstractions.Repositories;
 
 public interface ICarsRepository : IRepository<Guid, Car, CarFilter>
 {
+    Task<Result<Car, Error>> GetByIdForUpdateAsync(Guid id, CancellationToken cancellationToken);
 }
