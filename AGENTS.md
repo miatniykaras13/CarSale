@@ -1,0 +1,30 @@
+## What is CarSale
+
+CarSale is a car marketplace built with .NET microservices. Sellers create ads using a shared vehicle catalog and submit them for moderation. Buyers browse published ads.
+
+## Find the relevant service
+
+Start with the index for each affected service. Follow the links that match your task.
+
+| If the change touches…                                            | Start here                                               |
+| ----------------------------------------------------------------- | -------------------------------------------------------- |
+| Ad lifecycle, moderation, listing queries, or ad photos           | [Ad Service](docs/agents/ad-service/README.md)           |
+| Vehicle specifications, catalog configurations, or catalog photos | [Auto Catalog](docs/agents/auto-catalog/README.md)       |
+| User profiles, profile photos, or ad snapshots on a profile       | [Profile Service](docs/agents/profile-service/README.md) |
+| The file gRPC contract, streaming, thumbnails, or file storage    | [File Management](docs/agents/file-management/README.md) |
+
+For changes to [shared code](src/BuildingBlocks) or a shared contract, identify the affected consumers and read their service indexes.
+
+## Shared context
+
+- Read the [business glossary](GLOSSARY.md) when interpreting terms for ads, catalog configurations, snapshots, or user identity.
+- Read the [architecture overview](README.md#architecture) when changing service boundaries, data ownership, or inter-service communication.
+- Use the [local setup instructions](README.md#how-to-run) when you need to start the stack.
+- Check the [.NET CI workflow](.github/workflows/dotnet.yml) when you need the SDK version or the exact commands CI runs.
+
+## Working rules
+
+- Follow the affected service's project and feature layout. Use [`.editorconfig`](.editorconfig) for C# style.
+- For code or configuration changes, open `TESTING.md` for every affected service and run the checks relevant to the change.
+- When a change makes a documented rule, contract, or verification step inaccurate, update the affected guide in the same change.
+
