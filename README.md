@@ -219,6 +219,8 @@ Docker Compose defines the development stack. The development override mounts lo
     docker compose up --build
     ```
 
+Compose starts the gateway after Ad Service, Auto Catalog, and Profile Service pass their health checks. Run `docker compose ps` to see the gateway's health status.
+
 | Service              | Local address                   |
 | -------------------- | ------------------------------- |
 | REST API gateway     | `https://localhost:6064/api`    |
