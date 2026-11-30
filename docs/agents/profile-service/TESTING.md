@@ -21,7 +21,7 @@ To target a test class, append `--filter FullyQualifiedName~UserProfileTests` an
 
 ## Check a profile on the local stack
 
-1. Start the stack using the [root README](../../../README.md#how-to-run). Use a disposable development instance with a [seeded local profile](../../../src/Services/ProfileService/ProfileService.Infrastructure.Postgres/Extensions/DbContextExtensions.cs) and its matching account in the imported Keycloak realm. Open `https://localhost:6063/docs`.
-2. Call `GET /profiles/me` without a token and expect `401`. Sign in as the seeded account and repeat the request. Expect `200` with the profile's local `id`. Use that ID for `GET /profiles/{id}/short` and expect the same ID and username.
-3. For changes to account fields, use `PUT /profiles/me` with all required fields and change `name`. Expect `204`. Check the new name in `GET /profiles/me` and in the account's first name in Keycloak.
-4. For picture changes, send a small image in the multipart field `file` to `PUT /profiles/me/picture`. Expect `200` with a file ID. Repeat `GET /profiles/me` and open the returned `picture` URL to check that it serves the uploaded image.
+1. Start the stack using the [root README](../../../README.md#how-to-run). Use a disposable development instance with a [seeded local profile](../../../src/Services/ProfileService/ProfileService.Infrastructure.Postgres/Extensions/DbContextExtensions.cs) and its matching account in the imported Keycloak realm. Open the [shared Swagger UI](../../../README.md#api-requests-and-swagger) and select Profile Service.
+2. Call `GET /api/profiles/me` without a token and expect `401`. Sign in as the seeded account and repeat the request. Expect `200` with the profile's local `id`. Use that ID for `GET /api/profiles/{id}/short` and expect the same ID and username.
+3. For changes to account fields, use `PUT /api/profiles/me` with all required fields and change `name`. Expect `204`. Check the new name in `GET /api/profiles/me` and in the account's first name in Keycloak.
+4. For picture changes, send a small image in the multipart field `file` to `PUT /api/profiles/me/picture`. Expect `200` with a file ID. Repeat `GET /api/profiles/me` and open the returned `picture` URL to check that it serves the uploaded image.

@@ -2,9 +2,9 @@
 
 CarSale is a car marketplace built with .NET microservices. Sellers create ads using a shared vehicle catalog and submit them for moderation. Buyers browse published ads.
 
-## Find the relevant service
+## Find the relevant component
 
-Start with the index for each affected service. Follow the links that match your task.
+Start with the index for each affected component. Follow the links that match your task.
 
 | If the change touches…                                            | Start here                                               |
 | ----------------------------------------------------------------- | -------------------------------------------------------- |
@@ -12,6 +12,7 @@ Start with the index for each affected service. Follow the links that match your
 | Vehicle specifications, catalog configurations, or catalog photos | [Auto Catalog](docs/agents/auto-catalog/README.md)       |
 | User profiles, profile photos, or ad snapshots on a profile       | [Profile Service](docs/agents/profile-service/README.md) |
 | The file gRPC contract, streaming, thumbnails, or file storage    | [File Management](docs/agents/file-management/README.md) |
+| Public REST routes, proxy forwarding, Swagger and Keycloak sign-in, or aggregate health | [API Gateway](docs/agents/api-gateway/README.md) |
 
 For changes to [shared code](src/BuildingBlocks) or a shared contract, identify the affected consumers and read their service indexes.
 
@@ -25,6 +26,5 @@ For changes to [shared code](src/BuildingBlocks) or a shared contract, identify 
 ## Working rules
 
 - Follow the affected service's project and feature layout. Use [`.editorconfig`](.editorconfig) for C# style.
-- For code or configuration changes, open `TESTING.md` for every affected service and run the checks relevant to the change.
+- For code or configuration changes, open `TESTING.md` for every affected component and run the checks relevant to the change.
 - When a change makes a documented rule, contract, or verification step inaccurate, update the affected guide in the same change.
-
