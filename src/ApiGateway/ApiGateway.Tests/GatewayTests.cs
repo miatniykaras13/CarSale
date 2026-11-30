@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Text.Json.Nodes;
+using FluentAssertions;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
@@ -59,9 +60,9 @@ public sealed class GatewayTests : IAsyncLifetime
         using var response = await client.GetAsync(path);
         var forwarded = await ReadJsonAsync(response);
 
-        Assert.Equal(service, (string?)forwarded["service"]);
-        Assert.Equal(upstreamPath, (string?)forwarded["path"]);
-        Assert.Equal(new Uri(client.BaseAddress!, path).Query, (string?)forwarded["query"]);
+        ((string?)forwarded["service"]).Should().Be(service);
+        ((string?)forwarded["path"]).Should().Be(upstreamPath);
+        ((string?)forwarded["query"]).Should().Be(new Uri(client.BaseAddress!, path).Query);
     }
 
     [Fact]
@@ -76,11 +77,11 @@ public sealed class GatewayTests : IAsyncLifetime
         using var response = await client.SendAsync(request);
         var forwarded = await ReadJsonAsync(response);
 
-        Assert.Equal("auto-catalog", (string?)forwarded["service"]);
-        Assert.Equal("PUT", (string?)forwarded["method"]);
-        Assert.Equal($"/cars/{carId}", (string?)forwarded["path"]);
-        Assert.Equal("Bearer test-token", (string?)forwarded["authorization"]);
-        Assert.Equal(body, (string?)forwarded["body"]);
+        ((string?)forwarded["service"]).Should().Be("auto-catalog");
+        ((string?)forwarded["method"]).Should().Be("PUT");
+        ((string?)forwarded["path"]).Should().Be($"/cars/{carId}");
+        ((string?)forwarded["authorization"]).Should().Be("Bearer test-token");
+        ((string?)forwarded["body"]).Should().Be(body);
     }
 
     [Theory]
@@ -90,7 +91,7 @@ public sealed class GatewayTests : IAsyncLifetime
     public async Task RejectsUnmatchedPaths(string path)
     {
         using var response = await client.PutAsync(path, null);
-        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
     }
 
     [Fact]
@@ -101,8 +102,8 @@ public sealed class GatewayTests : IAsyncLifetime
         using var response = await client.PostAsync("/api/ads/ad-id/images", form);
         var forwarded = await ReadJsonAsync(response);
 
-        Assert.StartsWith("multipart/form-data;", (string?)forwarded["contentType"]);
-        Assert.Contains("image content", (string?)forwarded["body"]);
+        ((string?)forwarded["contentType"]).Should().StartWith("multipart/form-data;");
+        ((string?)forwarded["body"]).Should().Contain("image content");
     }
 
     [Theory]
@@ -113,8 +114,8 @@ public sealed class GatewayTests : IAsyncLifetime
     {
         using var response = await client.PostAsync($"/api/ads?location={Uri.EscapeDataString(upstreamLocation)}", null);
 
-        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
-        Assert.Equal(gatewayLocation, response.Headers.Location?.OriginalString);
+        response.StatusCode.Should().Be(HttpStatusCode.Created);
+        (response.Headers.Location?.OriginalString).Should().Be(gatewayLocation);
     }
 
     [Fact]
@@ -123,8 +124,8 @@ public sealed class GatewayTests : IAsyncLifetime
         var upstreamLocation = new Uri(new Uri(upstreams["ad-service"].Urls.Single()), "/ads/42");
         using var response = await client.PostAsync($"/api/ads?location={Uri.EscapeDataString(upstreamLocation.AbsoluteUri)}", null);
 
-        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
-        Assert.Equal("/api/ads/42", response.Headers.Location?.OriginalString);
+        response.StatusCode.Should().Be(HttpStatusCode.Created);
+        (response.Headers.Location?.OriginalString).Should().Be("/api/ads/42");
     }
 
     [Theory]
@@ -137,25 +138,25 @@ public sealed class GatewayTests : IAsyncLifetime
         var document = await ReadJsonAsync(response);
         var flow = document["components"]?["securitySchemes"]?["Keycloak"]?["flows"]?["authorizationCode"];
 
-        Assert.Equal(service, (string?)document["info"]?["title"]);
-        Assert.Equal("/api", (string?)document["servers"]?[0]?["url"]);
-        Assert.Equal("http://localhost:8080/realms/carsale/protocol/openid-connect/auth", (string?)flow?["authorizationUrl"]);
-        Assert.Equal("http://localhost:8080/realms/carsale/protocol/openid-connect/token", (string?)flow?["tokenUrl"]);
+        ((string?)document["info"]?["title"]).Should().Be(service);
+        ((string?)document["servers"]?[0]?["url"]).Should().Be("/api");
+        ((string?)flow?["authorizationUrl"]).Should().Be("http://localhost:8080/realms/carsale/protocol/openid-connect/auth");
+        ((string?)flow?["tokenUrl"]).Should().Be("http://localhost:8080/realms/carsale/protocol/openid-connect/token");
     }
 
     [Fact]
     public async Task ServesSwaggerWithAllDocumentsAndPkceInProduction()
     {
         using var response = await client.GetAsync("/docs/index.html");
-        response.EnsureSuccessStatusCode();
+        response.IsSuccessStatusCode.Should().BeTrue();
         var script = await client.GetStringAsync("/docs/index.js");
 
-        Assert.All(Services, service => Assert.Contains($"/openapi/{service}.json", script));
-        Assert.Contains("swagger-gateway", script);
-        Assert.Contains("usePkceWithAuthorizationCodeGrant\":true", script);
-        Assert.Contains("persistAuthorization\":true", script);
+        script.Should().ContainAll(Services.Select(service => $"/openapi/{service}.json"));
+        script.Should().Contain("swagger-gateway");
+        script.Should().Contain("usePkceWithAuthorizationCodeGrant\":true");
+        script.Should().Contain("persistAuthorization\":true");
         using var callback = await client.GetAsync("/docs/oauth2-redirect.html");
-        Assert.Equal(HttpStatusCode.OK, callback.StatusCode);
+        callback.StatusCode.Should().Be(HttpStatusCode.OK);
     }
 
     [Fact]
@@ -163,20 +164,21 @@ public sealed class GatewayTests : IAsyncLifetime
     {
         using var healthy = await client.GetAsync("/health");
         var initialStatus = await ReadJsonAsync(healthy);
-        Assert.All(Services, service => Assert.Equal("healthy", (string?)initialStatus["services"]?[service]));
+        Services.Select(service => (string?)initialStatus["services"]?[service])
+            .Should().OnlyContain(status => status == "healthy");
 
         unhealthyService = "auto-catalog";
         using var degraded = await client.GetAsync("/health");
-        Assert.Equal(HttpStatusCode.ServiceUnavailable, degraded.StatusCode);
+        degraded.StatusCode.Should().Be(HttpStatusCode.ServiceUnavailable);
         var status = JsonNode.Parse(await degraded.Content.ReadAsStringAsync());
-        Assert.Equal("unhealthy", (string?)status?["status"]);
-        Assert.Equal("unhealthy", (string?)status?["services"]?["auto-catalog"]);
-        Assert.Equal("healthy", (string?)status?["services"]?["ad-service"]);
-        Assert.Equal("healthy", (string?)status?["services"]?["profile-service"]);
+        ((string?)status?["status"]).Should().Be("unhealthy");
+        ((string?)status?["services"]?["auto-catalog"]).Should().Be("unhealthy");
+        ((string?)status?["services"]?["ad-service"]).Should().Be("healthy");
+        ((string?)status?["services"]?["profile-service"]).Should().Be("healthy");
 
         unhealthyService = null;
         using var recovered = await client.GetAsync("/health");
-        Assert.Equal(HttpStatusCode.OK, recovered.StatusCode);
+        recovered.StatusCode.Should().Be(HttpStatusCode.OK);
     }
 
     [Fact]
@@ -188,15 +190,15 @@ public sealed class GatewayTests : IAsyncLifetime
         using var response = await client.GetAsync("/health");
         var status = JsonNode.Parse(await response.Content.ReadAsStringAsync());
 
-        Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
-        Assert.Equal("unreachable", (string?)status?["services"]?["ad-service"]);
-        Assert.Equal("healthy", (string?)status?["services"]?["auto-catalog"]);
-        Assert.Equal("timeout", (string?)status?["services"]?["profile-service"]);
+        response.StatusCode.Should().Be(HttpStatusCode.ServiceUnavailable);
+        ((string?)status?["services"]?["ad-service"]).Should().Be("unreachable");
+        ((string?)status?["services"]?["auto-catalog"]).Should().Be("healthy");
+        ((string?)status?["services"]?["profile-service"]).Should().Be("timeout");
     }
 
     private static async Task<JsonNode> ReadJsonAsync(HttpResponseMessage response)
     {
-        response.EnsureSuccessStatusCode();
+        response.IsSuccessStatusCode.Should().BeTrue();
         return JsonNode.Parse(await response.Content.ReadAsStringAsync())!;
     }
 
