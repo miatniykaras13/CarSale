@@ -28,3 +28,12 @@ For changes to [shared code](src/BuildingBlocks) or a shared contract, identify 
 - Follow the affected service's project and feature layout. Use [`.editorconfig`](.editorconfig) for C# style.
 - For code or configuration changes, open `TESTING.md` for every affected component and run the checks relevant to the change.
 - When a change makes a documented rule, contract, or verification step inaccurate, update the affected guide in the same change.
+- Write all commit messages using [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/), for example `docs: define Codex SDD roles`.
+- Name new issue branches `<type>/issue-<issue-number>`, for example `features/issue-103`, `docs/issue-115`, or `test/issue-98`.
+
+## Spec-driven development
+
+1. The main Codex chat acts as Planner. Use the issue for a small change with clear acceptance criteria. For a change that needs a standalone specification, use [`$carsale-spec`](.agents/skills/carsale-spec/SKILL.md) and agree on the requirements with the maintainer.
+2. Once the maintainer approves implementation, delegate the agreed issue or spec, acceptance criteria, and branch to the [Implementer](.codex/agents/implementer.toml).
+3. Delegate the resulting diff and verification results to a separate [Reviewer](.codex/agents/reviewer.toml). Send findings to the Implementer, then have the Reviewer recheck the fixes.
+4. Present the draft PR, test results, and any manual checks to the maintainer for final acceptance and merge.
