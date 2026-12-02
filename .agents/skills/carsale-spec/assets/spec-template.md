@@ -7,7 +7,7 @@
 
 ### [User journey] (P1)
 
-[Describe what the actor needs and why this journey is a priority.]
+[Describe the actor's goal and why this journey has this priority. Repeat for each journey in priority order.]
 
 **Independent check** · [Describe how to verify this journey on its own.]
 
@@ -29,7 +29,7 @@
 
 ## Success criteria
 
-- **SC-001** · [State an observable condition that shows the feature succeeded.]
+- **SC-001** · [State a measurable outcome that can be verified without knowing the implementation.]
 
 ## Scope and assumptions
 

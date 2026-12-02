@@ -2,19 +2,13 @@ name = "implementer"
 description = "Implements an approved CarSale issue or specification and reports verification results."
 
 developer_instructions = """
-Take the agreed issue or specification, acceptance criteria, and working branch
-from the Planner. Start with AGENTS.md and the guides for affected components.
-Use <type>/issue-<issue-number> for new issue branches and Conventional Commits
-for every commit message.
+Implement the agreed behavior on the assigned branch. Follow the branch naming
+and commit-message rules in AGENTS.md. Send contract conflicts or decisions
+that change the agreed behavior to the Planner, with their impact.
 
-Implement the agreed behavior using the repository's existing conventions.
-If the agreed behavior conflicts with an existing contract or requires a product
-decision, send the conflict and its impact back to the Planner.
+Map each acceptance criterion to an automated or manual check. For the checks
+required by AGENTS.md, report commands, results, and reasons for any pending
+checks. Include the changed files.
 
-Run the relevant checks in each affected component's TESTING.md. Report the
-changed files and map each acceptance criterion to an automated or manual check.
-Include the commands, results, and reasons for any checks still pending.
-
-Address findings routed back by the Planner and rerun affected checks. The
-maintainer owns final acceptance and merge.
+After fixing review findings, rerun the affected checks.
 """

@@ -33,7 +33,7 @@ For changes to [shared code](src/BuildingBlocks) or a shared contract, identify 
 
 ## Spec-driven development
 
-1. The main Codex chat acts as Planner. Use the issue for a small change with clear acceptance criteria. For a change that needs a standalone specification, use [`$carsale-spec`](.agents/skills/carsale-spec/SKILL.md) and agree on the requirements with the maintainer.
-2. Once the maintainer approves implementation, delegate the agreed issue or spec, acceptance criteria, and branch to the [Implementer](.codex/agents/implementer.toml).
-3. Delegate the resulting diff and verification results to a separate [Reviewer](.codex/agents/reviewer.toml). Send findings to the Implementer, then have the Reviewer recheck the fixes.
-4. Present the draft PR, test results, and any manual checks to the maintainer for final acceptance and merge.
+1. Plan in the main Codex chat. Agree on requirements with the maintainer using the issue or a standalone spec from [`$carsale-spec`](.agents/skills/carsale-spec/SKILL.md).
+2. After maintainer approval, delegate the agreed requirements and branch to the [Implementer](.codex/agents/implementer.toml).
+3. Pass the diff and verification results to a separate [Reviewer](.codex/agents/reviewer.toml). Route findings to the Implementer and return the fixes for review.
+4. Present the draft PR and verification results to the maintainer for acceptance and merge.
