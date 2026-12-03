@@ -28,6 +28,7 @@ For changes to [shared code](src/BuildingBlocks) or a shared contract, identify 
 - Follow the affected service's project and feature layout. Use [`.editorconfig`](.editorconfig) for C# style.
 - For code or configuration changes, open `TESTING.md` for every affected component and run the checks relevant to the change.
 - When a change makes a documented rule, contract, or verification step inaccurate, update the affected guide in the same change.
+- When editing `AGENTS.md`, role files, or skills, consult [`writing-for-agents`](https://github.com/mattpocock/skills/blob/main/skills/productivity/writing-for-agents/SKILL.md).
 - Write all commit messages using [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/), for example `docs: define Codex SDD roles`.
 - Name new issue branches `<type>/issue-<issue-number>`, for example `features/issue-103`, `docs/issue-115`, or `test/issue-98`.
 
