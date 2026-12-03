@@ -1,10 +1,10 @@
 # Ad Service architecture
 
-Ad Service follows Clean Architecture. The `AdService.Application` project groups use cases by feature within `Commands` and `Queries`, keeping each request, handler, and any validator together.
+Ad Service follows Clean Architecture. `AdService.Application` places feature folders under `Commands` and `Queries`.
 
 ## Where changes enter
 
-[`AdService.Web/Program.cs`](../../../src/Services/AdService/AdService.Web/Program.cs) starts the ASP.NET Core host and maps Carter routes. [Presenters](../../../src/Services/AdService/AdService.Presenters/Endpoints) translate HTTP requests into MediatR commands and queries. [Application](../../../src/Services/AdService/AdService.Application) coordinates use cases through its infrastructure interfaces. [Domain](../../../src/Services/AdService/AdService.Domain) contains the ad aggregate and its business rules. Public response DTOs live in [`AdService.Contracts`](../../../src/Services/AdService/AdService.Contracts).
+[`AdService.Web/Program.cs`](../../../src/Services/AdService/AdService.Web/Program.cs) starts the ASP.NET Core host and maps Carter routes. Carter modules live in [Presenters](../../../src/Services/AdService/AdService.Presenters/Endpoints). [Application](../../../src/Services/AdService/AdService.Application) coordinates use cases through its infrastructure interfaces. [Domain](../../../src/Services/AdService/AdService.Domain) contains the ad aggregate and its business rules. Public response DTOs live in [`AdService.Contracts`](../../../src/Services/AdService/AdService.Contracts).
 
 ## Follow a publication request
 

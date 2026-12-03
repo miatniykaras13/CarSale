@@ -14,8 +14,6 @@ Start with the index for each affected component. Follow the links that match yo
 | The file gRPC contract, streaming, thumbnails, or file storage    | [File Management](docs/agents/file-management/README.md) |
 | Public REST routes, proxy forwarding, Swagger and Keycloak sign-in, or aggregate health | [API Gateway](docs/agents/api-gateway/README.md) |
 
-For changes to [shared code](src/BuildingBlocks) or a shared contract, identify the affected consumers and read their service indexes.
-
 ## Shared context
 
 - Read the [business glossary](GLOSSARY.md) when interpreting terms for ads, catalog configurations, snapshots, or user identity.
@@ -25,7 +23,7 @@ For changes to [shared code](src/BuildingBlocks) or a shared contract, identify 
 
 ## Working rules
 
-- Follow the affected service's project and feature layout. Use [`.editorconfig`](.editorconfig) for C# style.
+- Read [Development conventions](DEVELOPMENT.md) when implementing or reviewing code changes.
 - For code or configuration changes, open `TESTING.md` for every affected component and run the checks relevant to the change.
 - When a change makes a documented rule, contract, or verification step inaccurate, update the affected guide in the same change.
 - When editing `AGENTS.md`, role files, or skills, consult [`writing-for-agents`](https://github.com/mattpocock/skills/blob/main/skills/productivity/writing-for-agents/SKILL.md).

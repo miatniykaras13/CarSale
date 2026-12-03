@@ -1,10 +1,10 @@
 # Auto Catalog architecture
 
-`AutoCatalog.Application` organizes REST endpoints, MediatR requests and handlers, and validators into vertical slices with Clean Architecture between the projects. Start with the relevant resource and operation, such as `Brands/UpdateBrand` or `Cars/GetCarById`.
+Auto Catalog follows Clean Architecture. `AutoCatalog.Application` places vertical slices under the resource and operation, such as `Brands/UpdateBrand` or `Cars/GetCarById`. Each slice owns its Carter endpoint.
 
 ## Where changes enter
 
-[`AutoCatalog.Web/Program.cs`](../../../src/Services/AutoCatalog/AutoCatalog.Web/Program.cs) starts the ASP.NET Core host and maps Carter endpoints. The [application project](../../../src/Services/AutoCatalog/AutoCatalog.Application) owns the feature slices and repository interfaces. The [domain project](../../../src/Services/AutoCatalog/AutoCatalog.Domain) contains catalog entities. The [infrastructure project](../../../src/Services/AutoCatalog/AutoCatalog.Infrastructure) implements PostgreSQL persistence, RabbitMQ setup, and the file storage client.
+[`AutoCatalog.Web/Program.cs`](../../../src/Services/AutoCatalog/AutoCatalog.Web/Program.cs) starts the ASP.NET Core host and maps Carter endpoints. The [application project](../../../src/Services/AutoCatalog/AutoCatalog.Application) declares repository interfaces. The [domain project](../../../src/Services/AutoCatalog/AutoCatalog.Domain) contains catalog entities. The [infrastructure project](../../../src/Services/AutoCatalog/AutoCatalog.Infrastructure) implements PostgreSQL persistence, RabbitMQ setup, and the file storage client.
 
 ## Follow a brand rename
 

@@ -1,10 +1,10 @@
 # Profile Service architecture
 
-Profile Service follows Clean Architecture. `ProfileService.Application` groups use cases by feature within `Commands` and `Queries`. Each feature keeps its request, handler, and any validator together.
+Profile Service follows Clean Architecture. `ProfileService.Application` places feature folders under `Commands` and `Queries`.
 
 ## Where changes enter
 
-[`ProfileService.Web/Program.cs`](../../../src/Services/ProfileService/ProfileService.Web/Program.cs) starts the host and maps Carter routes. [Presenters](../../../src/Services/ProfileService/ProfileService.Presenters/Endpoints) translate HTTP requests into MediatR commands and queries. The application layer coordinates the aggregate and its persistence, identity, and file storage interfaces. Public response DTOs live in [`ProfileService.Application/Dtos`](../../../src/Services/ProfileService/ProfileService.Application/Dtos).
+[`ProfileService.Web/Program.cs`](../../../src/Services/ProfileService/ProfileService.Web/Program.cs) starts the host and maps Carter routes. Carter modules live in [Presenters](../../../src/Services/ProfileService/ProfileService.Presenters/Endpoints). The application layer coordinates the aggregate and its persistence, identity, and file storage interfaces. Public response DTOs live in [`ProfileService.Application/Dtos`](../../../src/Services/ProfileService/ProfileService.Application/Dtos).
 
 ## Follow a profile picture replacement
 
