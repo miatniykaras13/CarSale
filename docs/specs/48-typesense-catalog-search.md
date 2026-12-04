@@ -1,6 +1,7 @@
 # Search Auto Catalog with Typesense
 
-**Issue** · [CarSale #48](https://github.com/miatniykaras13/CarSale/issues/48)  
+**Issue** · [CarSale #48](https://github.com/miatniykaras13/CarSale/issues/48)
+
 **Status** · Draft
 
 ## User scenarios and testing
