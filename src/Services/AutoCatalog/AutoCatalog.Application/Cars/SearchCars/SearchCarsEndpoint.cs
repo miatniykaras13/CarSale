@@ -1,43 +1,24 @@
-using System.Globalization;
 using BuildingBlocks.Application.Paging;
 using BuildingBlocks.Extensions;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Routing;
-using Microsoft.OpenApi.Any;
 using Microsoft.OpenApi.Models;
 
 namespace AutoCatalog.Application.Cars.SearchCars;
 
 public class SearchCarsEndpoint : ICarterModule
 {
-    private static readonly PageParameters DefaultPage = new();
-
     public void AddRoutes(IEndpointRouteBuilder app)
     {
         app.MapGet("/cars/search", async (
                 HttpContext context,
+                [AsParameters] PageParameters page,
                 ISender sender,
                 [FromQuery(Name = "q")] string? q = null,
                 CancellationToken cancellationToken = default) =>
             {
-                var parameters = context.Request.Query;
-                var parsedPageNumber = DefaultPage.PageNumber;
-                if (parameters.TryGetValue("pageNumber", out var pageNumber) &&
-                    !int.TryParse(pageNumber.ToString(), NumberStyles.Integer, CultureInfo.InvariantCulture, out parsedPageNumber))
-                {
-                    return Error.Validation("car.page_number", "Page number must be a valid integer.").ToProblemDetails(context);
-                }
-
-                var parsedPageSize = DefaultPage.PageSize;
-                if (parameters.TryGetValue("pageSize", out var pageSize) &&
-                    !int.TryParse(pageSize.ToString(), NumberStyles.Integer, CultureInfo.InvariantCulture, out parsedPageSize))
-                {
-                    return Error.Validation("car.page_size", "Page size must be a valid integer.").ToProblemDetails(context);
-                }
-
-                var page = new PageParameters(parsedPageNumber, parsedPageSize);
                 var result = await sender.Send(new SearchCarsQuery(q, page), cancellationToken);
                 if (result.IsSuccess)
                     return Results.Ok(result.Value);
@@ -62,35 +43,15 @@ public class SearchCarsEndpoint : ICarterModule
             .WithOpenApi(operation =>
             {
                 operation.Summary = "Search car configurations";
-                operation.Description = "Matches catalog specification names and returns configurations in relevance order.";
+                operation.Description = "Matches catalog specification names and returns configurations in relevance order. " +
+                    "Page number defaults to 1. Page size defaults to 5 and must be between 1 and 100.";
                 operation.Security = [new OpenApiSecurityRequirement()];
-                operation.Parameters =
-                [
-                    new OpenApiParameter
-                    {
-                        Name = "q",
-                        In = ParameterLocation.Query,
-                        Required = true,
-                        Schema = new OpenApiSchema { Type = "string" },
-                    },
-                    DescribePageParameter("pageNumber", DefaultPage.PageNumber, int.MaxValue),
-                    DescribePageParameter("pageSize", DefaultPage.PageSize, 100),
-                ];
+
+                var query = operation.Parameters.FirstOrDefault(parameter => parameter.Name == "q");
+                if (query is not null)
+                    query.Required = true;
+
                 return operation;
             });
     }
-
-    private static OpenApiParameter DescribePageParameter(string name, int defaultValue, int maximum) => new()
-    {
-        Name = name,
-        In = ParameterLocation.Query,
-        Schema = new OpenApiSchema
-        {
-            Type = "integer",
-            Format = "int32",
-            Default = new OpenApiInteger(defaultValue),
-            Minimum = 1,
-            Maximum = maximum,
-        },
-    };
 }
