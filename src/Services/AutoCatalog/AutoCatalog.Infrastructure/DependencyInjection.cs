@@ -2,9 +2,11 @@
 using System.Reflection;
 using AutoCatalog.Application.Abstractions.FileStorage;
 using AutoCatalog.Application.Abstractions.Repositories;
+using AutoCatalog.Application.Abstractions.Search;
 using AutoCatalog.Infrastructure.FileStorage;
 using AutoCatalog.Infrastructure.Repositories.Specs;
 using AutoCatalog.Infrastructure.Repositories.Transport;
+using AutoCatalog.Infrastructure.Search;
 using AutoCatalog.Infrastructure.Seeding;
 using FileManagement.Grpc;
 using MassTransit;
@@ -26,7 +28,8 @@ public static class DependencyInjection
 
         services
             .AddFileStorage(configuration)
-            .AddMessageBus(configuration, typeof(Application.DependencyInjection).Assembly);
+            .AddMessageBus(configuration, typeof(Application.DependencyInjection).Assembly)
+            .AddCarSearch(configuration);
 
         services
             .AddScoped<ICarsRepository, CarsRepository>()
@@ -38,6 +41,27 @@ public static class DependencyInjection
             .AddScoped<ITransmissionTypesRepository, TransmissionTypesRepository>()
             .AddScoped<IAutoDriveTypesRepository, AutoDriveTypesRepository>()
             .AddScoped<IFuelTypesRepository, FuelTypesRepository>();
+        return services;
+    }
+
+    private static IServiceCollection AddCarSearch(this IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddHttpClient<TypesenseClient>(client =>
+            {
+                client.Timeout = TimeSpan.FromSeconds(10);
+                if (Uri.TryCreate(configuration["Typesense:Endpoint"], UriKind.Absolute, out var address) &&
+                    address.Scheme is "http" or "https" && address.Query.Length == 0 && address.Fragment.Length == 0)
+                {
+                    client.BaseAddress = new UriBuilder(address) { Path = address.AbsolutePath.TrimEnd('/') + "/" }.Uri;
+                }
+
+                var apiKey = configuration["Typesense:ApiKey"];
+                if (!string.IsNullOrWhiteSpace(apiKey) && !apiKey.Any(char.IsControl))
+                    client.DefaultRequestHeaders.Add(TypesenseClient.ApiKeyHeader, apiKey);
+            })
+            .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
+        services.AddScoped<ICarSearch>(provider => provider.GetRequiredService<TypesenseClient>());
+        services.AddHostedService<CarSearchIndexer>();
         return services;
     }
 

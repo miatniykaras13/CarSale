@@ -12,6 +12,12 @@ Auto Catalog follows Clean Architecture. `AutoCatalog.Application` places vertic
 2. The [brand update handler](../../../src/Services/AutoCatalog/AutoCatalog.Application/Brands/UpdateBrand/UpdateBrandHandler.cs) loads the brand by ID. When the names differ under a case-insensitive comparison, it publishes [`BrandUpdatedEvent`](../../../src/BuildingBlocks/BuildingBlocks.Messaging/Events/AutoCatalog/BrandUpdatedEvent.cs) through MassTransit before saving the catalog update.
 3. The [Ad Service consumer](../../../src/Services/AdService/AdService.Infrastructure.MessageBus/EventHandlers/BrandUpdatedEventHandler.cs) finds ads with the matching brand ID and asks each aggregate to update its snapshot. See the [event walkthrough](../../../README.md#propagating-catalog-updates-through-rabbitmq) for the accepted and rejected cases.
 
+## Search car configurations
+
+[`GET /cars/search`](../../../src/Services/AutoCatalog/AutoCatalog.Application/Cars/SearchCars/SearchCarsEndpoint.cs) is public through the gateway at `/api/cars/search`. It reads configuration summaries from the Typesense `cars` alias and uses catalog GUIDs to link to the PostgreSQL-backed details route.
+
+The [indexer](../../../src/Services/AutoCatalog/AutoCatalog.Infrastructure/Search/CarSearchIndexer.cs) reads a PostgreSQL snapshot at startup and checks for changes every 30 seconds. When the snapshot differs, it imports the documents into the inactive collection (`cars_a` or `cars_b`) and switches the alias after a complete import. A PostgreSQL advisory lock coordinates indexers across Auto Catalog replicas. Search returns `503` if the index is unavailable. The health endpoint and catalog reads and writes depend on PostgreSQL as before. Use the [search checks](TESTING.md#check-car-configuration-search) to verify freshness and recovery.
+
 ## Infrastructure and contracts
 
 | Boundary        | Where to start                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |

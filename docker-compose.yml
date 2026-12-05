@@ -10,6 +10,9 @@ services:
     
   autocatalogdb:
     image: postgres:17
+
+  typesense:
+    image: typesense/typesense:30.0
     
   adservicedb:
     image: postgres:17
@@ -62,6 +65,7 @@ services:
       
 volumes:
   auto-catalog-postgres:
+  typesense-data:
   ad-service-postgres:
   profile-service-postgres:
   keycloak-data:

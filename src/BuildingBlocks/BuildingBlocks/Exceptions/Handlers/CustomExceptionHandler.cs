@@ -23,14 +23,21 @@ public class CustomExceptionHandler(ILogger<CustomExceptionHandler> logger) : IE
             RpcException rpcException => (
                 rpcException.Status.Detail,
                 rpcException.GetType().Name,
-                context.Response.StatusCode = GetHttpStatusCode(rpcException.StatusCode)
+                GetHttpStatusCode(rpcException.StatusCode)
+            ),
+            BadHttpRequestException badRequestException => (
+                badRequestException.Message,
+                badRequestException.GetType().Name,
+                badRequestException.StatusCode
             ),
             _ => (
                 exception.Message,
                 exception.GetType().Name,
-                context.Response.StatusCode = StatusCodes.Status500InternalServerError
+                StatusCodes.Status500InternalServerError
             )
         };
+
+        context.Response.StatusCode = details.StatusCode;
 
         var problemDetails = new ProblemDetails()
         {
