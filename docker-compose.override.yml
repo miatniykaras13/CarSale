@@ -64,6 +64,28 @@ services:
       timeout: 5s
       retries: 5
       start_period: 60s
+
+  typesense:
+    restart: always
+    environment:
+      TYPESENSE_API_KEY: ${AUTOCATALOG_TYPESENSE_API_KEY:?Set AUTOCATALOG_TYPESENSE_API_KEY in .env}
+      TYPESENSE_DATA_DIR: /data
+    volumes:
+      - typesense-data:/data
+    healthcheck:
+      test:
+        - CMD
+        - /bin/bash
+        - -ec
+        - |
+          exec 3<>/dev/tcp/127.0.0.1/8108
+          printf 'GET /health HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n' >&3
+          read -r protocol status _ <&3
+          [[ "$$protocol" == HTTP/* && "$$status" == 200 ]]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
   
   adservicedb:
     container_name: adservicedb
@@ -128,6 +150,8 @@ services:
       - ASPNETCORE_HTTP_PORTS=8080
       - ASPNETCORE_HTTPS_PORTS=8081
       - ConnectionStrings__AppDbContext=Server=${AUTOCATALOG_POSTGRES_SERVER};Port=5432;Database=${AUTOCATALOG_POSTGRES_DB};Username=${AUTOCATALOG_POSTGRES_USER};Password=${AUTOCATALOG_POSTGRES_PASSWORD}
+      - Typesense__Endpoint=http://typesense:8108
+      - Typesense__ApiKey=${AUTOCATALOG_TYPESENSE_API_KEY:?Set AUTOCATALOG_TYPESENSE_API_KEY in .env}
       - Authentication__MetadataAddress=http://keycloak:8080/realms/carsale/.well-known/openid-configuration
       - Authentication__ValidIssuer=http://localhost:8080/realms/carsale
       - FileStorage__Endpoint=https://filemanagement.grpc:8081
@@ -137,6 +161,8 @@ services:
       - ${USERPROFILE}/.aspnet/https/:/https/
     depends_on:
       autocatalogdb:
+        condition: service_healthy
+      typesense:
         condition: service_healthy
       keycloak:
         condition: service_healthy

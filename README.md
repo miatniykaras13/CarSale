@@ -211,15 +211,16 @@ Docker Compose defines the development stack. The development override mounts lo
 1. Create a `.env` file in the repository root. Run `docker compose config --variables` to see the variables used by Compose.
 2. Set the PostgreSQL database names, users, and passwords. Set `AUTOCATALOG_POSTGRES_SERVER`, `ADSERVICE_POSTGRES_SERVER`, `PROFILESERVICE_POSTGRES_SERVER`, and `KEYCLOAK_POSTGRES_SERVER` to `autocatalogdb`, `adservicedb`, `profileservicedb`, and `keycloakdb` respectively.
 3. Set `RABBITMQ_DEFAULT_USER` and `RABBITMQ_DEFAULT_PASS`. Configure the same values as `RabbitMQ:Username` and `RabbitMQ:Password` for Ad Service and Auto Catalog. Set `KEYCLOAK_ADMIN_SECRET` to the secret for the `profile-service` client in Keycloak. For File Management, set `Minio:AccessKey` and `Minio:SecretKey` to match the MinIO instance and set `Minio:UseSSL` to `false` for the local HTTP endpoint.
-4. Place `aspnetapp.pfx` under `${USERPROFILE}/.aspnet/https/` and set its password as `GATEWAY_HTTPS_CERT_PASSWORD` in `.env` and as `Kestrel:Certificates:Default:Password` in the .NET service user secrets. The Compose override mounts user secrets from `${APPDATA}/Microsoft/UserSecrets/`.
-5. Validate the configuration and start the stack.
+4. Set `AUTOCATALOG_TYPESENSE_API_KEY` in `.env`. Compose passes this key to Typesense and Auto Catalog. When running Auto Catalog outside Compose, configure `Typesense:Endpoint` and `Typesense:ApiKey` for that deployment.
+5. Place `aspnetapp.pfx` under `${USERPROFILE}/.aspnet/https/` and set its password as `GATEWAY_HTTPS_CERT_PASSWORD` in `.env` and as `Kestrel:Certificates:Default:Password` in the .NET service user secrets. The Compose override mounts user secrets from `${APPDATA}/Microsoft/UserSecrets/`.
+6. Validate the configuration and start the stack.
 
     ```bash
     docker compose config --quiet
     docker compose up --build
     ```
 
-Compose starts the gateway after Ad Service, Auto Catalog, and Profile Service pass their health checks. Run `docker compose ps` to see the gateway's health status.
+Compose waits for Typesense to pass its `/health` check before starting Auto Catalog. Once Auto Catalog is running, its health endpoint and catalog reads and writes use PostgreSQL. Search returns `503` during a Typesense outage. Compose starts the gateway after Ad Service, Auto Catalog, and Profile Service pass their health checks. Run `docker compose ps` to see service health statuses.
 
 | Service              | Local address                   |
 | -------------------- | ------------------------------- |

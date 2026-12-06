@@ -18,6 +18,7 @@ public static class ErrorExtensions
             ErrorType.INTERNAL => StatusCodes.Status500InternalServerError,
             ErrorType.NOT_FOUND => StatusCodes.Status404NotFound,
             ErrorType.FORBIDDEN => StatusCodes.Status403Forbidden,
+            ErrorType.SERVICE_UNAVAILABLE => StatusCodes.Status503ServiceUnavailable,
             _ => StatusCodes.Status500InternalServerError
         };
 

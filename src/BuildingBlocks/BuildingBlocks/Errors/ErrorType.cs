@@ -36,4 +36,9 @@ public enum ErrorType
     /// Запрещено
     /// </summary>
     FORBIDDEN,
+
+    /// <summary>
+    /// Сервис недоступен
+    /// </summary>
+    SERVICE_UNAVAILABLE,
 }

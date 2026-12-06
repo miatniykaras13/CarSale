@@ -8,6 +8,7 @@ Run commands from the repository root with the .NET 9 SDK. Use the [root README]
 | --- | --- |
 | Ad states, moderation, or aggregate validation | Run the [aggregate tests](../../../src/Services/AdService/AdService.Tests/Unit/AdTests.cs). Check both the expected state and relevant domain events. |
 | Listing filters, visibility, paging, or image enrichment | Run the [PostgreSQL pagination tests](../../../src/Services/AdService/AdService.Tests/Integration/AdsPaginationTests.cs). These exercise `GET /ads` with real PostgreSQL and a test file-storage implementation. |
+| Car option pagination | On a local stack, check that `GET /api/car-options` accepts `pageSize=0` and `100` and returns `400` for `pageSize=101`. |
 | HTTP authorization, real image uploads, or publication across services | Use the manual workflow below with the local stack and separate seller and moderator accounts. |
 
 ## Run automated checks

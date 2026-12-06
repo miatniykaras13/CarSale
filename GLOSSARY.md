@@ -16,6 +16,10 @@ A summary of an **Advertisement** kept with a **User profile**. It records the a
 
 A reusable set of vehicle specifications in the shared catalog. One configuration can describe many individual vehicles.
 
+**Engine volume**
+
+Engine displacement in litres. Auto Catalog stores this value in `Volume`, such as `1.9` for a 1.9-litre engine.
+
 **Car snapshot**
 
 Vehicle details recorded on an **Advertisement**. A snapshot combines specifications from a **Car configuration** with details about the vehicle being sold, such as year or mileage.
