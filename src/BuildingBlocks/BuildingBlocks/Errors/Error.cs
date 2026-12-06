@@ -77,6 +77,9 @@ public class Error
     public static Error Forbidden(string obj, string? message = null) =>
         new($"{obj}.is_forbidden", ErrorType.FORBIDDEN, message);
 
+    public static Error ServiceUnavailable(string code, string? message = null) =>
+        new(code, ErrorType.SERVICE_UNAVAILABLE, message);
+
     public static Error Custom(string code, string? message = null, ErrorType? errorType = null) =>
         new(code, errorType ?? ErrorType.UNKNOWN, message);
 

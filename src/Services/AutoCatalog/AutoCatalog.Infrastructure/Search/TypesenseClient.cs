@@ -57,7 +57,7 @@ internal sealed class TypesenseClient(HttpClient client, ILogger<TypesenseClient
     internal static string ComputeSnapshotHash(IEnumerable<CarSearchDocument> documents)
     {
         using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
-        hash.AppendData("cars-v1\n"u8);
+        hash.AppendData("cars-v2\n"u8);
         foreach (var document in documents)
         {
             hash.AppendData(JsonSerializer.SerializeToUtf8Bytes(document, JsonOptions));

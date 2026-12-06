@@ -14,9 +14,9 @@ Auto Catalog follows Clean Architecture. `AutoCatalog.Application` places vertic
 
 ## Search car configurations
 
-[`GET /cars/search`](../../../src/Services/AutoCatalog/AutoCatalog.Application/Cars/SearchCars/SearchCarsEndpoint.cs) is public through the gateway at `/api/cars/search`. It reads configuration summaries from the Typesense `cars` alias and uses catalog GUIDs to link to the PostgreSQL-backed details route.
+[`GET /cars/search`](../../../src/Services/AutoCatalog/AutoCatalog.Application/Cars/SearchCars/SearchCarsEndpoint.cs) is public through the gateway at `/api/cars/search`. It reads configuration summaries from the Typesense `cars` alias, including engine name, fuel type, and horsepower. Each result includes a catalog GUID for the PostgreSQL-backed details route, which also provides engine volume.
 
-The [indexer](../../../src/Services/AutoCatalog/AutoCatalog.Infrastructure/Search/CarSearchIndexer.cs) reads a PostgreSQL snapshot at startup and checks for changes every 30 seconds. When the snapshot differs, it imports the documents into the inactive collection (`cars_a` or `cars_b`) and switches the alias after a complete import. A PostgreSQL advisory lock coordinates indexers across Auto Catalog replicas. Search returns `503` if the index is unavailable. The health endpoint and catalog reads and writes depend on PostgreSQL as before. Use the [search checks](TESTING.md#check-car-configuration-search) to verify freshness and recovery.
+The [indexer](../../../src/Services/AutoCatalog/AutoCatalog.Infrastructure/Search/CarSearchIndexer.cs) reads a PostgreSQL snapshot at startup and checks for changes every 30 seconds. When the snapshot differs, it imports the documents into the inactive collection (`cars_a` or `cars_b`) and switches the alias after a complete import. A PostgreSQL advisory lock coordinates indexers across Auto Catalog replicas. Compose waits for Typesense to pass its `/health` check before starting Auto Catalog. During operation, Auto Catalog health and catalog access use PostgreSQL. Search returns `503` if the index is unavailable. Use the [search checks](TESTING.md#check-car-configuration-search) to verify freshness and recovery.
 
 ## Infrastructure and contracts
 

@@ -65,7 +65,7 @@ internal sealed class CarSearchIndexer(IServiceScopeFactory scopeFactory, ILogge
                         car.TransmissionType.Name,
                         car.DriveType.Name,
                         car.BodyType.Name,
-                        new CarSearchEngine(car.Engine.Name, car.Engine.FuelType.Name, car.Engine.Volume, car.Engine.HorsePower))))
+                        new CarSearchEngine(car.Engine.Name, car.Engine.FuelType.Name, car.Engine.HorsePower))))
                     .ToListAsync(cancellationToken);
                 var snapshotHash = TypesenseClient.ComputeSnapshotHash(documents);
 

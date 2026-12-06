@@ -20,19 +20,10 @@ public class SearchCarsEndpoint : ICarterModule
                 CancellationToken cancellationToken = default) =>
             {
                 var result = await sender.Send(new SearchCarsQuery(q, page), cancellationToken);
-                if (result.IsSuccess)
-                    return Results.Ok(result.Value);
+                if (result.IsFailure)
+                    return result.Error.ToProblemDetails(context);
 
-                var error = result.Error[0];
-                if (error.Code != SearchCarsQueryHandler.UnavailableCode)
-                    return error.ToProblemDetails(context);
-
-                return Results.Problem(
-                    title: "Catalog search unavailable",
-                    detail: error.Message,
-                    instance: context.Request.Path,
-                    statusCode: StatusCodes.Status503ServiceUnavailable,
-                    extensions: new Dictionary<string, object?> { ["errorCode"] = error.Code, ["traceId"] = context.TraceIdentifier });
+                return Results.Ok(result.Value);
             })
             .AllowAnonymous()
             .WithName("SearchCars")

@@ -16,4 +16,4 @@ public record CarSearchResult(
     string BodyType,
     CarSearchEngine Engine);
 
-public record CarSearchEngine(string Name, string FuelType, float Displacement, int Horsepower);
+public record CarSearchEngine(string Name, string FuelType, int Horsepower);

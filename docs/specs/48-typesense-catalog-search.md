@@ -49,11 +49,11 @@ An operator can restore search from the current catalog after a Typesense outage
 
 - **FR-001** · Expose public `GET /api/cars/search` through API Gateway and document it in Auto Catalog's OpenAPI. Accept `q`, `pageNumber` (default 1), and `pageSize` (default 5, maximum 100).
 - **FR-002** · Use Typesense to match `q` case-insensitively across all text specifications returned in search: brand, model, generation, engine name, fuel type, transmission type, drive type, and body type. A single query may combine words from multiple specifications. Support partial final words and common single-character typos in names. Order results by relevance with a stable tie-breaker.
-- **FR-003** · Return one result per matching configuration. Include its catalog GUID (`id`), brand, model, generation, transmission type, drive type, and body type names, plus an engine summary with its name, fuel type name, displacement, and horsepower. Full details are available at `GET /api/cars/{id}`. The existing `/api/cars` list retains its filters, sorting, pagination defaults, and response contract and uses the shared maximum page size of 100.
+- **FR-003** · Return one result per matching configuration. Include its catalog GUID (`id`), brand, model, generation, transmission type, drive type, and body type names, plus an engine summary with its name, fuel type name, and horsepower. Full details, including engine volume, are available at `GET /api/cars/{id}`. The existing `/api/cars` list retains its filters, sorting, pagination defaults, and response contract and uses the shared maximum page size of 100.
 - **FR-004** · Populate the search index from PostgreSQL, including existing databases and seeded configurations. Each indexed document represents a configuration and uses its catalog ID.
 - **FR-005** · Refresh the index after committed changes to the configuration set or any field returned by search, including changes to shared specifications. Remove deleted configurations, including those removed by cascading deletes. Repeated refreshes produce a single document per configuration.
 - **FR-006** · Keep PostgreSQL as the source of truth. Catalog reads and writes remain available during a Typesense outage. Once Typesense becomes available, rebuild or reconcile the index using current PostgreSQL data.
-- **FR-007** · Include Typesense in the local Compose stack. Auto Catalog connects to it server-side with deployment-provided credentials. Enable an operator to diagnose indexing failures from Auto Catalog logs.
+- **FR-007** · Include Typesense in the local Compose stack. Compose waits for the Typesense `/health` endpoint to return `200` before starting Auto Catalog. After startup, Auto Catalog handles Typesense outages as described in FR-006. Auto Catalog connects to Typesense server-side with deployment-provided credentials. Enable an operator to diagnose indexing failures from Auto Catalog logs.
 
 ### Key entities
 
@@ -79,7 +79,7 @@ Auto Catalog runs a background indexer after PostgreSQL initialization and seedi
 
 - **In scope** · Public configuration search, initial indexing, refresh and recovery, local Compose setup, API documentation, and verification of existing catalog routes.
 - **Out of scope** · Advertisement text search ([#88](https://github.com/miatniykaras13/CarSale/issues/88)), the RabbitMQ transactional outbox ([#90](https://github.com/miatniykaras13/CarSale/issues/90)), frontend search UI, and transliteration.
-- **Assumptions** · Search uses its own route with relevance and pagination. Engine displacement and horsepower are numeric display values. The 60-second freshness target applies to the healthy local stack.
+- **Assumptions** · Search uses its own route with relevance and pagination. Engine horsepower is a numeric display value. The 60-second freshness target applies to the healthy local stack.
 - **Open questions** · Confirm the separate search route, first-release display fields, and proposed freshness target.
 
 ## References

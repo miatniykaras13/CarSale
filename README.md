@@ -220,7 +220,7 @@ Docker Compose defines the development stack. The development override mounts lo
     docker compose up --build
     ```
 
-Compose starts the gateway after Ad Service, Auto Catalog, and Profile Service pass their health checks. Run `docker compose ps` to see the gateway's health status.
+Compose waits for Typesense to pass its `/health` check before starting Auto Catalog. Once Auto Catalog is running, its health endpoint and catalog reads and writes use PostgreSQL. Search returns `503` during a Typesense outage. Compose starts the gateway after Ad Service, Auto Catalog, and Profile Service pass their health checks. Run `docker compose ps` to see service health statuses.
 
 | Service              | Local address                   |
 | -------------------- | ------------------------------- |
