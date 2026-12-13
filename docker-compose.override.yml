@@ -40,7 +40,8 @@ services:
       - rabbitmq-lib:/var/lib/rabbitmq/
       - rabbitmq-log:/var/log/rabbitmq
     healthcheck:
-      test: [ "CMD-SHELL", "rabbitmq-diagnostics -q ping || rabbitmqctl -q status > /dev/null 2>&1" ]
+      # On a fresh volume the first Erlang process creates the cookie. Keep it owned by RabbitMQ.
+      test: [ "CMD", "gosu", "rabbitmq", "rabbitmq-diagnostics", "-q", "check_running" ]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -256,7 +257,12 @@ services:
       KC_DB_URL: jdbc:postgresql://${KEYCLOAK_POSTGRES_SERVER}:5432/${KEYCLOAK_POSTGRES_DB}
       KC_DB_USERNAME: ${KEYCLOAK_POSTGRES_USER}
       KC_DB_PASSWORD: ${KEYCLOAK_POSTGRES_PASSWORD}
-      KC_ADMIN_SECRET: ${KEYCLOAK_ADMIN_SECRET?Set KC_ADMIN_SECRET in .env}
+      KC_ADMIN_SECRET: ${KEYCLOAK_ADMIN_SECRET:?Set KEYCLOAK_ADMIN_SECRET in .env}
+      REGISTRATION_REALM: carsale
+      REGISTRATION_QUEUE: profile-registrations
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_USER: ${RABBITMQ_DEFAULT_USER}
+      RABBITMQ_PASSWORD: ${RABBITMQ_DEFAULT_PASS}
     ports:
       - "8080:8080"
       - "8443:8443"
@@ -354,6 +360,10 @@ services:
       - Keycloak__Realm=carsale
       - Keycloak__AdminClientId=profile-service
       - Keycloak__AdminClientSecret=${KEYCLOAK_ADMIN_SECRET}
+      - RabbitMQ__Host=rabbitmq
+      - RabbitMQ__Username=${RABBITMQ_DEFAULT_USER}
+      - RabbitMQ__Password=${RABBITMQ_DEFAULT_PASS}
+      - RabbitMQ__RegistrationQueue=profile-registrations
       - FileStorage__Endpoint=https://filemanagement.grpc:8081
       - Keycloak__SwaggerClientId=swagger-profile-service
       - Keycloak__AuthorizationUrl=http://localhost:8080/realms/carsale/protocol/openid-connect/auth

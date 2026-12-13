@@ -7,6 +7,7 @@ using ProfileService.Infrastructure.FileStorage;
 using ProfileService.Infrastructure.Keycloak;
 using ProfileService.Infrastructure.Postgres;
 using ProfileService.Presenters;
+using ProfileService.Web.Registrations;
 
 namespace ProfileService.Web;
 
@@ -21,6 +22,7 @@ public static class DependencyInjection
             .AddKeycloakInfrastructure(configuration)
             .AddFileStorage(configuration)
             .AddApplication()
+            .AddRegistrationConsumer(configuration)
             .AddPresenters();
 
         services.AddHealthChecks()
@@ -29,6 +31,15 @@ public static class DependencyInjection
         services.AddEndpointsApiExplorer();
         services.AddProblemDetails();
         services.AddExceptionHandler<CustomExceptionHandler>();
+        return services;
+    }
+
+    public static IServiceCollection AddRegistrationConsumer(
+        this IServiceCollection services,
+        IConfiguration configuration)
+    {
+        services.Configure<RegistrationOptions>(configuration.GetSection("RabbitMQ"));
+        services.AddHostedService<RegistrationConsumer>();
         return services;
     }
 

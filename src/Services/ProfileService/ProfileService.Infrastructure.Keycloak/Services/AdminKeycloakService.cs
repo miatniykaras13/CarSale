@@ -15,13 +15,46 @@ public class AdminKeycloakService(HttpClient keycloakClient, IOptions<KeycloakOp
         DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
     };
 
+    public async Task<KeycloakAccountDto?> GetUserAsync(Guid keycloakId, CancellationToken cancellationToken)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Get, GetUserPath(keycloakId));
+        using var response = await SendAuthorizedAsync(request, cancellationToken);
+        if (response.StatusCode == System.Net.HttpStatusCode.NotFound)
+            return null;
+
+        response.EnsureSuccessStatusCode();
+        UserResponse user;
+        try
+        {
+            user = await response.Content.ReadFromJsonAsync<UserResponse>(cancellationToken)
+                   ?? throw new JsonException();
+        }
+        catch (JsonException)
+        {
+            throw new InvalidDataException("Invalid Keycloak account representation.");
+        }
+
+        var numbers = user.Attributes?.GetValueOrDefault("phoneNumber");
+        return new KeycloakAccountDto(
+            user.Id, user.Username, user.Email, user.FirstName, user.LastName,
+            numbers is [var number] ? number : null);
+    }
+
+    public async Task CheckAvailabilityAsync(CancellationToken cancellationToken)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Get, $"{GetUsersPath()}?max=1");
+        using var response = await SendAuthorizedAsync(request, cancellationToken);
+        response.EnsureSuccessStatusCode();
+    }
+
     public async Task DeleteUserAsync(Guid keycloakId, CancellationToken cancellationToken = default)
     {
         if (keycloakId == Guid.Empty)
             throw new ArgumentException("Keycloak ID must be a non-empty GUID.", nameof(keycloakId));
 
         using var request = new HttpRequestMessage(HttpMethod.Delete, GetUserPath(keycloakId));
-        await SendAuthorizedAsync(request, cancellationToken);
+        using var response = await SendAuthorizedAsync(request, cancellationToken);
+        response.EnsureSuccessStatusCode();
     }
 
     public async Task UpdateUserAsync(
@@ -47,19 +80,28 @@ public class AdminKeycloakService(HttpClient keycloakClient, IOptions<KeycloakOp
 
         using var request = new HttpRequestMessage(HttpMethod.Put, GetUserPath(keycloakId));
         request.Content = JsonContent.Create(user, options: _jsonOptions);
-        await SendAuthorizedAsync(request, cancellationToken);
+        using var response = await SendAuthorizedAsync(request, cancellationToken);
+        response.EnsureSuccessStatusCode();
     }
 
-    private string GetUserPath(Guid keycloakId) =>
-        $"admin/realms/{Uri.EscapeDataString(options.Value.Realm)}/users/{keycloakId}";
+    private string GetUsersPath() => $"admin/realms/{Uri.EscapeDataString(options.Value.Realm)}/users";
 
-    private async Task SendAuthorizedAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    private string GetUserPath(Guid keycloakId) => $"{GetUsersPath()}/{keycloakId}";
+
+    private async Task<HttpResponseMessage> SendAuthorizedAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
-        var accessToken = await GetAccessTokenAsync(cancellationToken);
-        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+        try
+        {
+            var accessToken = await GetAccessTokenAsync(cancellationToken);
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+        }
+        catch (Exception) when (request.Method == HttpMethod.Get)
+        {
+            // Token acquisition is shared by all account reads. Do not retain response details.
+            throw new KeycloakTokenException();
+        }
 
-        using var response = await keycloakClient.SendAsync(request, cancellationToken);
-        response.EnsureSuccessStatusCode();
+        return await keycloakClient.SendAsync(request, cancellationToken);
     }
 
     private async Task<string> GetAccessTokenAsync(CancellationToken cancellationToken)
@@ -86,6 +128,14 @@ public class AdminKeycloakService(HttpClient keycloakClient, IOptions<KeycloakOp
 
         return token.AccessToken;
     }
+
+    private sealed record UserResponse(
+        Guid Id,
+        string? Username,
+        string? Email,
+        string? FirstName,
+        string? LastName,
+        Dictionary<string, string[]>? Attributes);
 
     private sealed record AccessTokenResponse([property: JsonPropertyName("access_token")] string AccessToken);
 }

@@ -17,7 +17,18 @@ Run tests from the repository root with the .NET 9 SDK. The application tests us
 dotnet test ./src/Services/ProfileService/ProfileService.Tests/ProfileService.Tests.csproj
 ```
 
-To target a test class, append `--filter FullyQualifiedName~UserProfileTests` and substitute the relevant class name. Run this project explicitly. The [current CI workflow](../../../.github/workflows/dotnet.yml) runs the Ad Service test project.
+To target a test class, append `--filter FullyQualifiedName~UserProfileTests` and substitute the relevant class name. The [CI workflow](../../../.github/workflows/dotnet.yml) runs this project with PostgreSQL and RabbitMQ.
+
+## Verify registration and recovery
+
+The [registration integration tests](../../../src/Services/ProfileService/ProfileService.Tests/Integration/RegistrationTests.cs) require a disposable PostgreSQL server and RabbitMQ on the default virtual host. Set `PROFILE_SERVICE_TEST_POSTGRES` to an Npgsql connection string for the `postgres` database with permission to create databases. Set `PROFILE_SERVICE_TEST_RABBITMQ` to an AMQP URI including credentials. Run the test command above. Without both settings these tests are skipped. The suite disables connections to its own test databases and substitutes the Keycloak HTTP endpoint.
+
+Use a fresh disposable Compose project for the following checks. The [delivery guide](ARCHITECTURE.md#registration-delivery) describes queue inspection and replay.
+
+1. Sign in through Swagger with the seeded account. Then log out and select **Register**. Try an empty phone, `+0123456`, five digits and sixteen digits. Expect validation errors and no registration message. Register with a unique username and `+123456`. Within 30 seconds, expect one profile via `GET /api/profiles/me`. Compare its account fields, null picture and local ID with the database row for the token subject.
+2. Replace the phone using `PUT /api/profiles/me` and all required fields. Replay the registration and verify the same local ID and edited number. The Keycloak account must retain the original number.
+3. Stop `profileservice.web`, register another user and inspect the queued message with requeue enabled. Expect only the six contract fields. Start the service and verify automatic creation. Repeat with `profileservicedb` stopped during delivery. Register several users, wait through multiple dependency checks, then restore the database. Repeat with a consumer restart and check that all profiles appear once and the error queue stays empty.
+4. Stop `rabbitmq` and register a different account. Confirm successful sign-in and a publication warning in the Keycloak logs. Check that the warning contains no credentials, tokens or profile fields. Restart RabbitMQ. This missed publication requires separate recovery.
 
 ## Check a profile on the local stack
 

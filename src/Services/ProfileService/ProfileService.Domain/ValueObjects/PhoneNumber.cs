@@ -7,7 +7,7 @@ namespace ProfileService.Domain.ValueObjects;
 
 public record PhoneNumber
 {
-    private static readonly Regex _phoneRegex = new(@"^\+[1-9]\d{5,14}", RegexOptions.Compiled);
+    private static readonly Regex _phoneRegex = new(@"\A\+[1-9][0-9]{5,14}\z", RegexOptions.Compiled);
 
     public string E164 { get; private set; } = "+000000000000";
 

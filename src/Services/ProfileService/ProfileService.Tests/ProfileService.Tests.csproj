@@ -12,6 +12,7 @@
         <ProjectReference Include="..\ProfileService.Domain\ProfileService.Domain.csproj" />
         <ProjectReference Include="..\ProfileService.Application\ProfileService.Application.csproj" />
         <ProjectReference Include="..\ProfileService.Infrastructure.Postgres\ProfileService.Infrastructure.Postgres.csproj" />
+        <ProjectReference Include="..\ProfileService.Web\ProfileService.Web.csproj" />
     </ItemGroup>
 
     <ItemGroup>

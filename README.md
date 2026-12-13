@@ -22,7 +22,7 @@ The backend is written in C# on .NET 9. The project explores service-to-service 
 | **File Management** | Streams file uploads, generates thumbnails, and issues temporary download links.                                          | ASP.NET Core gRPC, MinIO, SQLite, ImageSharp                            |
 | **Profile Service** | Manages user profiles and profile photos. Exposes profile details and ad snapshots.                                       | ASP.NET Core REST API, PostgreSQL, EF Core, Keycloak, gRPC client       |
 
-Ad Service uses Clean Architecture, DDD, and CQRS. Auto Catalog organizes its endpoints and CQRS handlers into vertical slices. GitHub Actions builds Ad Service and Auto Catalog and runs the Ad Service xUnit tests. [CI workflow](.github/workflows/dotnet.yml)
+Ad Service uses Clean Architecture, DDD, and CQRS. Auto Catalog organizes its endpoints and CQRS handlers into vertical slices. GitHub Actions builds Ad Service and Auto Catalog and runs tests for Ad Service, Profile Service and API Gateway. [CI workflow](.github/workflows/dotnet.yml)
 
 ## Architecture
 
@@ -58,6 +58,8 @@ flowchart LR
 
     Catalog -->|"Publish catalog events via MassTransit"| Broker
     Broker -->|"Deliver catalog events"| Ad
+    Keycloak -->|"Publish committed registrations"| Broker
+    Broker -->|"Deliver registrations"| Profile
     Ad -->|"REST · vehicle specifications"| Catalog
 
 
@@ -231,6 +233,12 @@ Compose waits for Typesense to pass its `/health` check before starting Auto Cat
 | Keycloak             | `http://localhost:8080`         |
 | RabbitMQ management  | `http://localhost:15672`        |
 | MinIO console        | `http://localhost:9001`         |
+
+### Self-registration
+
+On a fresh Keycloak database, Compose imports the `carsale` realm with the registration listener and a required phone field. The Keycloak image builds the Java provider with Maven. Compose passes the same RabbitMQ credentials to the listener and Profile Service. Existing realms skip import and need separate migration. Keep existing volumes intact when testing against a fresh database.
+
+Open [Swagger](https://localhost:6064/docs), select **Authorize**, then **Register**. Enter a phone number such as `+375291234567`. After registration, call `GET /api/profiles/me`. Profile Service creates the profile asynchronously, so a brief `404` is possible. If RabbitMQ never accepts the event, sign-in still works but the profile may remain missing. See [delivery, inspection and replay](docs/agents/profile-service/ARCHITECTURE.md#registration-delivery).
 
 ### API requests and Swagger
 
