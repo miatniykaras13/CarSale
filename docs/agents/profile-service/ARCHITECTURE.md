@@ -8,30 +8,11 @@ Profile Service follows Clean Architecture. `ProfileService.Application` places 
 
 ## Registration delivery
 
-The [Keycloak 26.0.0 provider](../../../keycloak/registration-listener) publishes a persistent JSON message after a successful self-registration commits in `carsale`. The provider and [registration worker](../../../src/Services/ProfileService/ProfileService.Web/Registrations) declare the same durable queue, `profile-registrations`, bound by name to the default exchange. A failed or unconfirmed publication leaves the account intact. Check the listener logs before investigating the consumer. Reconciliation of missed publications is deferred to [#118](https://github.com/miatniykaras13/CarSale/issues/118).
-
-The [handler](../../../src/Services/ProfileService/ProfileService.Application/Commands/RegisterProfile) checks for an existing profile before reading the account through the Keycloak Admin API. PostgreSQL enforces unique subjects and usernames. A conflicting insert succeeds as a duplicate only if the subject already exists. The worker acknowledges successful creation after commit. If it stops earlier, RabbitMQ redelivers the message.
-
-After three retries, the worker checks PostgreSQL and the Admin API independently of the failing account. During an outage, registration processing pauses and unfinished work stays in RabbitMQ. Both checks must pass before processing resumes. Permanent errors and exhausted isolated failures go to `profile-registrations_error` with a reason and available IDs. The worker waits for broker confirmation before acknowledging the original.
+After a user completes self-registration, Keycloak publishes a registration event to RabbitMQ. Profile Service processes the event asynchronously and creates a profile only if the account has none. Repeat deliveries leave existing profiles unchanged.
 
 ### Inspect and replay
 
-1. In [RabbitMQ management](http://localhost:15672), open **Queues and Streams**, select `profile-registrations_error` and use **Get messages** with requeue enabled. Inspect `reason`, `eventId` and `keycloakUserId`. The error contains no original account data.
-2. Resolve the cause and verify the subject in the configured realm. If the subject is missing from the error, recover it from a trusted source before proceeding. Never guess a subject or change an existing profile to force a replay.
-3. Open `profile-registrations` and publish a persistent message with content type `application/json`. Use a new UUID and the current UTC time for this manual delivery. Replace the sample subject with the verified account ID.
-
-   ```json
-   {
-     "eventId": "0cc9eae8-68d9-43ce-ad6a-172685906adb",
-     "schemaVersion": 1,
-     "occurredAt": "2026-12-13T10:00:00Z",
-     "realm": "carsale",
-     "type": "REGISTER",
-     "keycloakUserId": "54db9907-8652-4751-a161-f8a7b06ce17c"
-   }
-   ```
-
-4. Verify one row in `"UserProfiles"` for that `"KeycloakId"` and check for a new error. Keep unrelated failures available for investigation.
+Profile Service retries temporary failures and sends unresolved events to an error queue for review. After fixing the cause, operators can verify the Keycloak account, replay the registration and confirm that the profile exists.
 
 ## Follow a profile picture replacement
 
