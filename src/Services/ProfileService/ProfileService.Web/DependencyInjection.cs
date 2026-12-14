@@ -5,10 +5,9 @@ using Microsoft.OpenApi.Models;
 using ProfileService.Application;
 using ProfileService.Infrastructure.FileStorage;
 using ProfileService.Infrastructure.Keycloak;
+using ProfileService.Infrastructure.MessageBus;
 using ProfileService.Infrastructure.Postgres;
 using ProfileService.Presenters;
-using ProfileService.Web.Options;
-using ProfileService.Web.Registrations;
 
 namespace ProfileService.Web;
 
@@ -23,7 +22,7 @@ public static class DependencyInjection
             .AddKeycloakInfrastructure(configuration)
             .AddFileStorage(configuration)
             .AddApplication()
-            .AddRegistrationConsumer(configuration)
+            .AddMessageBus(configuration)
             .AddPresenters();
 
         services.AddHealthChecks()
@@ -32,18 +31,6 @@ public static class DependencyInjection
         services.AddEndpointsApiExplorer();
         services.AddProblemDetails();
         services.AddExceptionHandler<CustomExceptionHandler>();
-        return services;
-    }
-
-    public static IServiceCollection AddRegistrationConsumer(
-        this IServiceCollection services,
-        IConfiguration configuration)
-    {
-        services.AddOptions<RabbitMQOptions>()
-            .Bind(configuration.GetSection("RabbitMQ"))
-            .ValidateDataAnnotations()
-            .ValidateOnStart();
-        services.AddHostedService<RegistrationConsumer>();
         return services;
     }
 

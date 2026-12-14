@@ -13,9 +13,9 @@ using Microsoft.Extensions.Logging;
 using Npgsql;
 using ProfileService.Application;
 using ProfileService.Infrastructure.Keycloak;
+using ProfileService.Infrastructure.MessageBus;
 using ProfileService.Infrastructure.Postgres;
 using ProfileService.Infrastructure.Postgres.Data;
-using ProfileService.Web;
 using RabbitMQ.Client;
 using Xunit;
 
@@ -69,6 +69,7 @@ internal sealed class RegistrationEnvironment : IAsyncDisposable
         await _channel.QueueDeclareAsync(_database, durable: true, exclusive: false, autoDelete: false);
         await _channel.QueueDeclareAsync(_database + "_error", durable: true, exclusive: false, autoDelete: false);
 
+        await _channel.QueueDeclareAsync(_database + "_skipped", durable: true, exclusive: false, autoDelete: false);
         await _admin.OpenAsync();
         await ExecuteAsync($"CREATE DATABASE {_database}");
         await using var db = Context();
@@ -101,7 +102,7 @@ internal sealed class RegistrationEnvironment : IAsyncDisposable
         services.AddPostgresInfrastructure(config)
             .AddKeycloakInfrastructure(config)
             .AddApplication()
-            .AddRegistrationConsumer(config);
+            .AddMessageBus(config);
 
         var provider = services.BuildServiceProvider();
         _consumers.Add(provider);
@@ -136,7 +137,9 @@ internal sealed class RegistrationEnvironment : IAsyncDisposable
         }));
 
     public Task PublishRawAsync(byte[] body) =>
-        _channel.BasicPublishAsync(string.Empty, _database, true, new BasicProperties { Persistent = true }, body).AsTask();
+        _channel.BasicPublishAsync(string.Empty, _database, true, new BasicProperties { Persistent = true, ContentType = "application/json" }, body).AsTask();
+
+    public Task<uint> SkippedAsync() => _channel.MessageCountAsync(_database + "_skipped");
 
     public Task<uint> PendingAsync() => _channel.MessageCountAsync(_database);
 
@@ -158,6 +161,7 @@ internal sealed class RegistrationEnvironment : IAsyncDisposable
         {
             await _channel.QueueDeleteAsync(_database, false, false);
             await _channel.QueueDeleteAsync(_database + "_error", false, false);
+            await _channel.QueueDeleteAsync(_database + "_skipped", false, false);
             await _channel.DisposeAsync();
         }
 

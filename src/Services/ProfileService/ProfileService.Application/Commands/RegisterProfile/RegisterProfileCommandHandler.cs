@@ -4,7 +4,6 @@ using CSharpFunctionalExtensions;
 using Microsoft.EntityFrameworkCore;
 using ProfileService.Application.Abstractions.Data;
 using ProfileService.Application.Abstractions.IdentityProvider;
-using ProfileService.Application.Dtos;
 using ProfileService.Domain.Aggregates;
 using ProfileService.Domain.ValueObjects;
 
@@ -26,16 +25,7 @@ public sealed class RegisterProfileCommandHandler(
         if (existingId.HasValue)
             return Result.Success<Guid, List<Error>>(existingId.Value);
 
-        KeycloakAccountDto? account;
-        try
-        {
-            account = await keycloak.GetUserAsync(command.KeycloakId, cancellationToken);
-        }
-        catch (InvalidDataException)
-        {
-            return Result.Failure<Guid, List<Error>>(Error.Validation("profile", "Invalid Keycloak account data."));
-        }
-
+        var account = await keycloak.GetUserAsync(command.KeycloakId, cancellationToken);
         if (account is null)
             return Result.Failure<Guid, List<Error>>(Error.NotFound("account", "Keycloak account not found."));
 

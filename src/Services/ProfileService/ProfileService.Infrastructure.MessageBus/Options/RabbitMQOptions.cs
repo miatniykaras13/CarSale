@@ -1,6 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 
-namespace ProfileService.Web.Options;
+namespace ProfileService.Infrastructure.MessageBus.Options;
 
 public sealed class RabbitMQOptions
 {

@@ -14,6 +14,23 @@ namespace ProfileService.Tests.Application;
 public class RegisterProfileCommandTests
 {
     [Fact]
+    public async Task Handle_InvalidKeycloakResponsePropagatesWithoutSaving()
+    {
+        using var database = new ProfileTestDatabase();
+        await using var context = database.CreateContext();
+        var command = new RegisterProfileCommand(Guid.NewGuid());
+        var keycloak = new Mock<IAdminKeycloakService>(MockBehavior.Strict);
+        var failure = new InvalidDataException("Invalid Keycloak account representation.");
+        keycloak.Setup(x => x.GetUserAsync(command.KeycloakId, CancellationToken.None)).ThrowsAsync(failure);
+        var handler = new RegisterProfileCommandHandler(context, keycloak.Object);
+
+        var error = await Assert.ThrowsAsync<InvalidDataException>(() => handler.Handle(command, CancellationToken.None));
+
+        error.Should().BeSameAs(failure);
+        context.SaveChangesCalls.Should().Be(0);
+    }
+
+    [Fact]
     public async Task Handle_TakenUsernameReturnsConflictBeforeSaving()
     {
         using var database = new ProfileTestDatabase();

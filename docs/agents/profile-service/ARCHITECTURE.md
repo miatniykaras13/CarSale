@@ -8,7 +8,7 @@ Profile Service follows Clean Architecture. `ProfileService.Application` places 
 
 ## Registration delivery
 
-After a user completes self-registration, Keycloak publishes a registration event to RabbitMQ. Profile Service processes the event asynchronously and creates a profile only if the account has none. Repeat deliveries leave existing profiles unchanged.
+After a user completes self-registration, Keycloak publishes a registration event to RabbitMQ. Profile Service consumes the [registration event](../../../src/BuildingBlocks/BuildingBlocks.Messaging/Events/ProfileService/RegistrationEvent.cs) through [MassTransit](../../../src/Services/ProfileService/ProfileService.Infrastructure.MessageBus/EventHandlers/RegistrationEventHandler.cs) and creates a profile only if the account has none. Repeat deliveries leave existing profiles unchanged.
 
 ### Inspect and replay
 

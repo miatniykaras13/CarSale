@@ -98,6 +98,7 @@ public sealed class RegistrationTests : IAsyncLifetime
         var unrelated = Guid.NewGuid();
         var unknown = Guid.NewGuid();
         var missing = Guid.NewGuid();
+        var malformedAccount = Guid.NewGuid();
         var conflict = Guid.NewGuid();
         var isolated = Guid.NewGuid();
         var disconnected = Guid.NewGuid();
@@ -106,6 +107,7 @@ public sealed class RegistrationTests : IAsyncLifetime
             ? throw new HttpRequestException(HttpRequestError.ConnectionError)
             : Task.CompletedTask;
         keycloak.Failures.Add(missing, HttpStatusCode.NotFound);
+        keycloak.Failures.Add(malformedAccount, HttpStatusCode.OK);
         keycloak.Failures.Add(isolated, HttpStatusCode.ServiceUnavailable);
         keycloak.Usernames.Add(conflict, "taken");
 
@@ -116,10 +118,12 @@ public sealed class RegistrationTests : IAsyncLifetime
 
         await _system.StartConsumerAsync();
         await _system.PublishAsync(unrelated, realm: realm, type: type);
+        await _system.PublishRawAsync("null"u8.ToArray());
         await _system.PublishRawAsync("{\"password\":\"test-password\","u8.ToArray());
         await _system.PublishRawAsync("{\"type\":\"\\uD800\",\"realm\":\"carsale\"}"u8.ToArray());
         await _system.PublishAsync(unknown, schemaVersion: 2);
         await _system.PublishAsync(missing);
+        await _system.PublishAsync(malformedAccount);
         await _system.PublishAsync(conflict);
         await _system.PublishAsync(isolated);
         await _system.PublishAsync(disconnected);
@@ -138,14 +142,17 @@ public sealed class RegistrationTests : IAsyncLifetime
         keycloak.Lookups.Count(id => id == isolated).Should().Be(4);
         keycloak.Lookups.Count(id => id == disconnected).Should().Be(4);
         keycloak.Lookups.Count(id => id == missing).Should().Be(1);
+        keycloak.Lookups.Count(id => id == malformedAccount).Should().Be(1);
 
         var errors = await _system.ErrorsAsync();
         var messages = errors.Select(e => JsonSerializer.Deserialize<JsonElement>(e)).ToList();
         messages.Select(e => e.GetProperty("reason").GetString()).Should().BeEquivalentTo(
             "malformed_registration",
             "malformed_registration",
+            "malformed_registration",
             "unsupported_schema",
             "account_missing",
+            "invalid_profile",
             "username_conflict",
             "processing_failed",
             "processing_failed",
@@ -156,6 +163,7 @@ public sealed class RegistrationTests : IAsyncLifetime
         collision.GetProperty("keycloakUserId").GetGuid().Should().Be(conflict);
         collision.GetProperty("eventId").GetGuid().Should().NotBeEmpty();
 
+        (await _system.SkippedAsync()).Should().Be(0);
         var diagnostics = string.Join('\n', errors.Concat(_system.Logs));
         diagnostics.Should().NotContain("test-client-secret").And.NotContain("test-access-token")
             .And.NotContain("test-password").And.NotContain("sensitive-response").And.NotContain("+375291234567");

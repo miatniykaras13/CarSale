@@ -1,7 +1,7 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
-using ProfileService.Web;
+using ProfileService.Infrastructure.MessageBus;
 using Xunit;
 
 namespace ProfileService.Tests.Unit;
@@ -34,7 +34,7 @@ public sealed class RabbitMQOptionsTests
             settings[$"RabbitMQ:{key}"] = value;
 
         var config = new ConfigurationBuilder().AddInMemoryCollection(settings).Build();
-        using var provider = new ServiceCollection().AddRegistrationConsumer(config).BuildServiceProvider();
+        using var provider = new ServiceCollection().AddMessageBus(config).BuildServiceProvider();
         var validator = provider.GetRequiredService<IStartupValidator>();
 
         var error = Assert.Throws<OptionsValidationException>(validator.Validate);
