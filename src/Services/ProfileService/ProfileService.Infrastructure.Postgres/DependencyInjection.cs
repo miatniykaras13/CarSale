@@ -23,7 +23,6 @@ public static class DependencyInjection
         });
 
         services.AddScoped<IAppDbContext, AppDbContext>();
-        services.AddScoped<IProfileRegistrationStore, ProfileRegistrationStore>();
 
         return services;
     }

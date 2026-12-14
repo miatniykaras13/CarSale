@@ -1,5 +1,6 @@
 using System.Data.Common;
 using System.Text.Json;
+using BuildingBlocks.Errors;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
@@ -7,13 +8,14 @@ using ProfileService.Application.Abstractions.Data;
 using ProfileService.Application.Abstractions.IdentityProvider;
 using ProfileService.Application.Commands.RegisterProfile;
 using ProfileService.Infrastructure.Keycloak;
+using ProfileService.Web.Options;
 using RabbitMQ.Client;
 
 namespace ProfileService.Web.Registrations;
 
 public sealed class RegistrationConsumer(
     IServiceScopeFactory scopes,
-    IOptions<RegistrationOptions> broker,
+    IOptions<RabbitMQOptions> broker,
     IOptions<KeycloakOptions> keycloak,
     ILogger<RegistrationConsumer> logger) : BackgroundService
 {
@@ -95,18 +97,16 @@ public sealed class RegistrationConsumer(
                 using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
                 timeout.CancelAfter(TimeSpan.FromSeconds(10));
                 var result = await sender.Send(new RegisterProfileCommand(keycloakId), timeout.Token);
-                return result switch
+                if (result.IsSuccess)
+                    return null;
+
+                return result.Error[0].Type switch
                 {
-                    RegistrationResult.Completed => null,
-                    RegistrationResult.AccountMissing => "account_missing",
-                    RegistrationResult.InvalidProfile => "invalid_profile",
-                    RegistrationResult.UsernameConflict => "username_conflict",
+                    ErrorType.NOT_FOUND => "account_missing",
+                    ErrorType.CONFLICT => "username_conflict",
+                    ErrorType.VALIDATION or ErrorType.DOMAIN => "invalid_profile",
                     _ => "processing_failed",
                 };
-            }
-            catch (InvalidDataException)
-            {
-                return "invalid_profile";
             }
             catch (HttpRequestException ex) when (ex.StatusCode is System.Net.HttpStatusCode.BadRequest
                                                      or System.Net.HttpStatusCode.UnprocessableEntity)

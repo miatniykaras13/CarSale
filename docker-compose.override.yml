@@ -361,6 +361,7 @@ services:
       - Keycloak__AdminClientId=profile-service
       - Keycloak__AdminClientSecret=${KEYCLOAK_ADMIN_SECRET}
       - RabbitMQ__Host=rabbitmq
+      - RabbitMQ__Port=5672
       - RabbitMQ__Username=${RABBITMQ_DEFAULT_USER}
       - RabbitMQ__Password=${RABBITMQ_DEFAULT_PASS}
       - RabbitMQ__RegistrationQueue=profile-registrations

@@ -7,6 +7,7 @@ using ProfileService.Infrastructure.FileStorage;
 using ProfileService.Infrastructure.Keycloak;
 using ProfileService.Infrastructure.Postgres;
 using ProfileService.Presenters;
+using ProfileService.Web.Options;
 using ProfileService.Web.Registrations;
 
 namespace ProfileService.Web;
@@ -38,7 +39,10 @@ public static class DependencyInjection
         this IServiceCollection services,
         IConfiguration configuration)
     {
-        services.Configure<RegistrationOptions>(configuration.GetSection("RabbitMQ"));
+        services.AddOptions<RabbitMQOptions>()
+            .Bind(configuration.GetSection("RabbitMQ"))
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
         services.AddHostedService<RegistrationConsumer>();
         return services;
     }
