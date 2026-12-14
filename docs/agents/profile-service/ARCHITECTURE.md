@@ -6,6 +6,14 @@ Profile Service follows Clean Architecture. `ProfileService.Application` places 
 
 [`ProfileService.Web/Program.cs`](../../../src/Services/ProfileService/ProfileService.Web/Program.cs) starts the host and maps Carter routes. Carter modules live in [Presenters](../../../src/Services/ProfileService/ProfileService.Presenters/Endpoints). The application layer coordinates the aggregate and its persistence, identity, and file storage interfaces. Public response DTOs live in [`ProfileService.Application/Dtos`](../../../src/Services/ProfileService/ProfileService.Application/Dtos).
 
+## Registration delivery
+
+After a user completes self-registration, Keycloak publishes a registration event to RabbitMQ. Profile Service consumes the [registration event](../../../src/BuildingBlocks/BuildingBlocks.Messaging/Events/ProfileService/RegistrationEvent.cs) through [MassTransit](../../../src/Services/ProfileService/ProfileService.Infrastructure.MessageBus/EventHandlers/RegistrationEventHandler.cs) and creates a profile only if the account has none. Repeat deliveries leave existing profiles unchanged.
+
+### Inspect and replay
+
+Profile Service retries temporary failures and sends unresolved events to an error queue for review. After fixing the cause, operators can verify the Keycloak account, replay the registration and confirm that the profile exists.
+
 ## Follow a profile picture replacement
 
 1. [`PUT /profiles/me/picture`](../../../src/Services/ProfileService/ProfileService.Presenters/Endpoints/Put/UpdateMyProfilePicture.cs) requires authentication, reads the Keycloak account ID from the principal, and passes the multipart file stream to MediatR.

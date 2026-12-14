@@ -11,6 +11,8 @@
 
 ## Rules that affect changes
 
+- Self-registration creates a profile once per Keycloak subject. Profile Service copies the initial phone number from the account. Later phone edits stay local. Replays preserve every field, including audit data. Reading a missing profile returns `404` and never provisions it.
+
 - The current user can replace their username, email, name, surname, and phone number. The replacement preserves the local profile ID, Keycloak ID, picture, and ad snapshots. An unchanged replacement preserves the existing audit data. [Profile aggregate](../../../src/Services/ProfileService/ProfileService.Domain/Aggregates/UserProfile.cs)
 - Usernames are unique across profiles. The update handler checks for a conflicting username and creates the validated [email](../../../src/Services/ProfileService/ProfileService.Domain/ValueObjects/Email.cs) and [phone number](../../../src/Services/ProfileService/ProfileService.Domain/ValueObjects/PhoneNumber.cs) values before updating the profile. [Update handler](../../../src/Services/ProfileService/ProfileService.Application/Commands/UpdateMyProfile/UpdateMyProfileCommandHandler.cs)
 - Replacing a picture requires a nonempty file ID. Reapplying the same ID preserves the existing audit data and raises no new update event. [Profile aggregate tests](../../../src/Services/ProfileService/ProfileService.Tests/Unit/UserProfileTests.cs)

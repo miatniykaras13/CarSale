@@ -2,9 +2,9 @@
 
 public record IntegrationEvent
 {
-    public Guid Id => Guid.NewGuid();
+    public Guid Id { get; init; } = Guid.NewGuid();
 
-    public DateTime OccuredOn => DateTime.UtcNow;
+    public DateTime OccuredOn { get; init; } = DateTime.UtcNow;
 
     public string EventType => GetType().AssemblyQualifiedName!;
 }

@@ -5,6 +5,7 @@ using Microsoft.OpenApi.Models;
 using ProfileService.Application;
 using ProfileService.Infrastructure.FileStorage;
 using ProfileService.Infrastructure.Keycloak;
+using ProfileService.Infrastructure.MessageBus;
 using ProfileService.Infrastructure.Postgres;
 using ProfileService.Presenters;
 
@@ -21,6 +22,7 @@ public static class DependencyInjection
             .AddKeycloakInfrastructure(configuration)
             .AddFileStorage(configuration)
             .AddApplication()
+            .AddMessageBus(configuration)
             .AddPresenters();
 
         services.AddHealthChecks()

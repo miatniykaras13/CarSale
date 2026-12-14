@@ -63,8 +63,8 @@ public sealed class UserProfile : Aggregate<Guid>
         PhoneNumber phoneNumber,
         Guid? pictureId = null)
     {
-        if (string.IsNullOrWhiteSpace(username))
-            return Result.Failure<UserProfile, Error>(Error.Validation("Username cannot be empty"));
+        if (string.IsNullOrWhiteSpace(username) || username.Length > MAX_USERNAME_LENGTH)
+            return Result.Failure<UserProfile, Error>(Error.Validation($"Username must be between 1 and {MAX_USERNAME_LENGTH} characters."));
 
         if (string.IsNullOrWhiteSpace(name) || name.Length > MAX_NAME_LENGTH)
         {
@@ -81,6 +81,7 @@ public sealed class UserProfile : Aggregate<Guid>
         if (pictureId == Guid.Empty)
             return Result.Failure<UserProfile, Error>(Error.Validation("picture", "Picture ID must be a non-empty GUID."));
 
+        var now = DateTime.UtcNow;
         var profile = new UserProfile
         {
             Id = Guid.CreateVersion7(),
@@ -91,8 +92,10 @@ public sealed class UserProfile : Aggregate<Guid>
             Surname = surname,
             PhoneNumber = phoneNumber,
             Picture = pictureId,
-            CreatedAt = DateTime.UtcNow,
+            CreatedAt = now,
             CreatedBy = username,
+            UpdatedAt = now,
+            UpdatedBy = username,
         };
 
         profile.AddDomainEvent(new UserProfileCreatedEvent(profile));

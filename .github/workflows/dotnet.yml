@@ -15,6 +15,19 @@ jobs:
     runs-on: ubuntu-latest
 
     services:
+      rabbitmq:
+        image: rabbitmq:4
+        env:
+          RABBITMQ_DEFAULT_USER: profile_tests
+          RABBITMQ_DEFAULT_PASS: profile_tests
+        ports:
+          - 5672:5672
+        options: >-
+          --health-cmd "gosu rabbitmq rabbitmq-diagnostics -q check_running"
+          --health-interval 10s
+          --health-timeout 10s
+          --health-retries 10
+
       postgres:
         image: postgres:17
         env:
@@ -49,6 +62,12 @@ jobs:
       env:
         AD_SERVICE_TEST_POSTGRES: Host=localhost;Port=5432;Database=ads_tests;Username=postgres;Password=ads_tests
       run: dotnet test ./src/Services/AdService/AdService.Tests/AdService.Tests.csproj --verbosity normal
+
+    - name: Test ProfileService
+      env:
+        PROFILE_SERVICE_TEST_POSTGRES: Host=localhost;Port=5432;Database=postgres;Username=postgres;Password=ads_tests
+        PROFILE_SERVICE_TEST_RABBITMQ: amqp://profile_tests:profile_tests@localhost:5672
+      run: dotnet test ./src/Services/ProfileService/ProfileService.Tests/ProfileService.Tests.csproj
 
     - name: Test API gateway
       run: dotnet test ./src/ApiGateway/ApiGateway.Tests/ApiGateway.Tests.csproj --verbosity normal

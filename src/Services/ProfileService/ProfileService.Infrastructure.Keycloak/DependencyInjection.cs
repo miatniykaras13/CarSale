@@ -18,7 +18,7 @@ public static class DependencyInjection
         {
             var options = provider.GetRequiredService<IOptions<KeycloakOptions>>().Value;
             client.BaseAddress = new Uri(options.Endpoint.TrimEnd('/') + "/");
-        });
+        }).RemoveAllLoggers();
 
         return services;
     }
