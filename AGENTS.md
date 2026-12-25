@@ -32,7 +32,19 @@ Start with the index for each affected component. Follow the links that match yo
 
 ## Spec-driven development
 
-1. Plan in the main Codex chat. Agree on requirements with the maintainer using the issue or a standalone spec from [`$carsale-spec`](.agents/skills/carsale-spec/SKILL.md).
-2. After maintainer approval, delegate the agreed requirements and branch to the [Implementer](.codex/agents/implementer.toml).
-3. Pass the diff and verification results to a separate [Reviewer](.codex/agents/reviewer.toml). Route findings to the Implementer and return the fixes for review.
+The main Codex chat is the Planner. Inspect the request and relevant code, then choose the smallest sufficient workflow. Reuse current artifacts and approvals. Start at the first missing or outdated step.
+
+| Scale | When to use it | Planning steps |
+| --- | --- | --- |
+| Small | Clear criteria and an established pattern | [`carsale-issue`](.agents/skills/carsale-issue/SKILL.md). The issue's acceptance criteria are the contract. |
+| Medium | Complex behavior, business rules or failures that fit one PR | `carsale-issue` → [`carsale-spec`](.agents/skills/carsale-spec/SKILL.md). Commit the approved spec separately as the first commit on the issue branch before implementation. |
+| Large | A feature needs several independently verifiable changes | `carsale-issue` (epic) → `carsale-spec` → merge the approved shared spec into `main` via a documentation PR → [`carsale-breakdown`](.agents/skills/carsale-breakdown/SKILL.md). |
+
+### Delivery
+
+1. Obtain maintainer approval for new or changed requirements. Each issue gets its own branch and PR. Child issues inherit the approved shared spec.
+2. Give the [Implementer](.codex/agents/implementer.toml) the issue, branch, applicable spec IDs and shared constraints. Pass references instead of planning history.
+3. Give a separate [Reviewer](.codex/agents/reviewer.toml) the same scope, diff range and verification results. Route findings to the Implementer. Return fixes with finding IDs, the new diff range and updated checks.
 4. Present the draft PR and verification results to the maintainer for acceptance and merge.
+
+For an epic, run this cycle per child. Parallel work requires independent changes without conflicts and isolated Git worktrees. After all children merge, verify the entire spec, including end-to-end scenarios and shared success criteria. Close the epic after maintainer acceptance.
