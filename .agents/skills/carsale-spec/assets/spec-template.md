@@ -1,6 +1,7 @@
 # [Feature name]
 
-**Issue** · [Link to the originating issue or feature brief]  
+**Issue / Epic** · [Link to the originating issue, epic or brief]
+
 **Status** · Draft
 
 ## User scenarios and testing
@@ -18,6 +19,8 @@
 - [Describe a relevant boundary, error, or denied action and its expected result.]
 
 ## Requirements
+
+[Keep existing FR and SC IDs stable on revision.]
 
 ### Functional requirements
 
@@ -37,3 +40,7 @@
 - **Out of scope** · [State any closely related behavior that is outside this change.]
 - **Assumptions** · [List the defaults or dependencies the spec relies on.]
 - **Open questions** · [List decisions the maintainer needs to make.]
+
+## References
+
+[Link relevant contracts and architecture constraints.]

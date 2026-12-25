@@ -1,12 +1,14 @@
 ---
 name: carsale-spec
-description: "Draft or revise a standalone CarSale specification from a GitHub issue or feature brief using the project template."
+description: "Draft or revise a CarSale specification for an issue, a shared epic or a feature brief."
 ---
 
 # Write a CarSale specification
 
-1. Read the issue and relevant context using `AGENTS.md`. Verify existing behavior or contracts that affect acceptance. If unresolved product decisions call for an interview, offer [`$grill-me`](https://github.com/mattpocock/skills/blob/main/docs/productivity/grill-me.md) when it and its [`grilling`](https://github.com/mattpocock/skills/blob/main/skills/productivity/grilling/SKILL.md) dependency are installed.
-2. Fill the [specification template](assets/spec-template.md). Add or revise `docs/specs/<issue-number>-<short-slug>.md` for an issue. For a brief without an issue number, use the requested destination or return the draft in chat.
-3. Check that the draft describes observable behavior, including relevant roles and cross-service failures. Present it with the unresolved decisions that affect scope or behavior.
+1. Start from the supplied issue, epic, brief or existing spec. Reuse an applicable shared spec across issues. Review linked decisions and inspect relevant code through `AGENTS.md` where evidence is missing.
+2. Identify existing architecture constraints, contract owners, producers and consumers. Check relevant authorization, sensitive data, configuration failures, retries and recovery. Express their observable effects and link binding contracts. Leave general engineering conventions in `DEVELOPMENT.md`.
+3. Use the [specification template](assets/spec-template.md). Keep the existing path on revision. For new specs use `docs/specs/<issue-or-epic-number>-<short-slug>.md`. For an unnumbered brief use the requested destination or return a draft in chat.
+4. Keep FR and SC IDs stable across edits and reordering. Assign fresh IDs to new requirements and criteria. Retire removed IDs without reusing them. Flag affected issues and checks when changing agreed behavior.
+5. Verify that each requirement can be checked through an observable scenario and each success criterion has a measurable outcome. Present changed requirements and unresolved product decisions to the maintainer. Update the status to Approved only after agreement.
 
 The template follows the core sections of [GitHub Spec Kit's feature template](https://github.com/github/spec-kit/blob/eab9f1649e25a3c73bbe3e58d4de6028c5875daf/templates/spec-template.md), with CarSale issue references and scope fields.
