@@ -80,7 +80,7 @@ public class AdConfiguration : IEntityTypeConfiguration<Ad>
 
         builder.OwnsOne(x => x.Seller, sellerBuilder =>
         {
-            sellerBuilder.ToTable("SellerSnapshots");
+            sellerBuilder.ToTable("SellerContacts");
 
             sellerBuilder.Property(s => s.SellerId)
                 .ValueGeneratedNever();
@@ -89,9 +89,9 @@ public class AdConfiguration : IEntityTypeConfiguration<Ad>
                 .HasColumnName("AdId")
                 .ValueGeneratedNever();
 
-            sellerBuilder.HasKey("AdId", nameof(SellerSnapshot.SellerId));
+            sellerBuilder.HasKey("AdId", nameof(SellerContact.SellerId));
 
-            sellerBuilder.Property(x => x.DisplayName).HasMaxLength(SellerSnapshot.MAX_NAME_LENGTH);
+            sellerBuilder.Property(x => x.DisplayName).HasMaxLength(SellerContact.MAX_NAME_LENGTH);
 
             sellerBuilder.OwnsOne(x => x.PhoneNumber);
         });

@@ -2,6 +2,7 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using AdService.Application.Commands.MergePatchAd;
+using AdService.Contracts.Ads.MergePatch;
 using BuildingBlocks.Extensions;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
@@ -43,7 +44,7 @@ public class MergePatchAd : ICarterModule
                 return Results.Ok();
             })
             .RequireAuthorization()
-            .WithMetadata(new ConsumesAttribute("application/merge-patch+json"))
+            .Accepts<AdNoCarDto>("application/merge-patch+json")
             .WithName("MergePatchAd")
             .Produces(StatusCodes.Status401Unauthorized)
             .Produces(StatusCodes.Status200OK)
@@ -54,8 +55,7 @@ public class MergePatchAd : ICarterModule
                 Description = "Applies a JSON Merge Patch (RFC 7396) to the advertisement details. " +
                               "Content-Type must be 'application/merge-patch+json'. " +
                               "Only the ad owner can perform this action. " +
-                              "When deleting some fields, dependant fields are also must be deleted. " +
-                              "For example, if you delete the 'brandId' field, you must also delete the 'modelId', 'generationId' and other id fields. " +
-                              "Fields that don't contain 'Id' are not affected by this rule.",
+                              "Set seller.displayName and seller.phone.number to edit the ad contact. " +
+                              "Use null to clear a contact field on a draft.",
             });
 }

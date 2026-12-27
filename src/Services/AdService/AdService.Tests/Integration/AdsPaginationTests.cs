@@ -241,7 +241,7 @@ public sealed class AdsApi : IAsyncLifetime
     private void AddAd(AppDbContext db, Guid sellerId, AdStatus status, int ageOrder)
     {
         var date = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc).AddDays(ageOrder);
-        var seller = SellerSnapshot.Of(sellerId, "Test seller", date, Guid.NewGuid(), null).Value;
+        var seller = SellerContact.Of(sellerId, "Test seller", null).Value;
         var ad = Ad.Create(seller).Value;
         ad.CreatedAt = date;
         ad.UpdatedAt = date;
@@ -253,7 +253,7 @@ public sealed class AdsApi : IAsyncLifetime
             PublicAds.Add(ad);
     }
 
-    private sealed class RecordingFileStorage(ConcurrentQueue<Guid> requests) : IFileStorage
+    internal sealed class RecordingFileStorage(ConcurrentQueue<Guid> requests) : IFileStorage
     {
         public Task<string> GetDownloadLinkAsync(Guid fileId, int expirySeconds, CancellationToken ct)
         {

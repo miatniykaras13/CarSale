@@ -1,5 +1,6 @@
 ﻿using System.Security.Claims;
 using AdService.Application.Queries.GetAdById;
+using AdService.Contracts.Ads.Extended;
 using BuildingBlocks.Extensions;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
@@ -32,7 +33,7 @@ public class GetAdById : ICarterModule
             .WithName("GetAdById")
             .Produces(StatusCodes.Status401Unauthorized)
             .Produces(StatusCodes.Status403Forbidden)
-            .Produces(StatusCodes.Status200OK)
+            .Produces<AdDto>()
             .WithTags("Ads")
             .WithOpenApi(op => new OpenApiOperation(op)
             {

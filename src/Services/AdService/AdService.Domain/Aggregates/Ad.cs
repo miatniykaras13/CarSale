@@ -29,7 +29,7 @@ public sealed class Ad : Aggregate<Guid>
         Location? location,
         int views,
         CarSnapshot? car,
-        SellerSnapshot seller,
+        SellerContact seller,
         AdStatus status)
     {
         Title = title;
@@ -54,7 +54,7 @@ public sealed class Ad : Aggregate<Guid>
 
     public int Views { get; private set; }
 
-    public SellerSnapshot Seller { get; private set; } = null!;
+    public SellerContact Seller { get; private set; } = null!;
 
     public CarSnapshot? Car { get; private set; }
 
@@ -77,7 +77,7 @@ public sealed class Ad : Aggregate<Guid>
     public IReadOnlyList<CarOption> CarOptions => _carOptions.AsReadOnly();
 
     // First state - draft
-    public static Result<Ad, Error> Create(SellerSnapshot seller)
+    public static Result<Ad, Error> Create(SellerContact seller)
     {
         var ad = new Ad
         {
@@ -98,7 +98,7 @@ public sealed class Ad : Aggregate<Guid>
         string? description = null,
         Money? price = null,
         Location? location = null,
-        SellerSnapshot? seller = null)
+        SellerContact? seller = null)
     {
         if (IsExpired)
         {
@@ -162,7 +162,7 @@ public sealed class Ad : Aggregate<Guid>
         string? description,
         Money? price,
         Location? location,
-        SellerSnapshot seller)
+        SellerContact seller)
     {
         if (IsExpired)
         {

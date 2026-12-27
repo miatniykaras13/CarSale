@@ -2,9 +2,9 @@
 
 ## Advertisement and snapshots
 
-An [`Ad`](../../../src/Services/AdService/AdService.Domain/Aggregates/Ad.cs) is the aggregate for an advertisement. It owns its status, car and seller snapshots, price, location, images, and moderation result.
+An [`Ad`](../../../src/Services/AdService/AdService.Domain/Aggregates/Ad.cs) is the aggregate for an advertisement. It owns its status, a car snapshot, seller contact, price, location, images, and moderation result.
 
-- The [seller snapshot](../../../src/Services/AdService/AdService.Domain/ValueObjects/SellerSnapshot.cs) records the seller's identity and contact details on the ad. Ownership checks use `SellerId`.
+- The [seller contact](../../../src/Services/AdService/AdService.Domain/ValueObjects/SellerContact.cs) records the ad owner's account ID and the ad's nullable display name and phone number. Ownership checks use `SellerId`.
 - The [car snapshot](../../../src/Services/AdService/AdService.Domain/ValueObjects/CarSnapshot.cs) stores the chosen vehicle specifications alongside ad-specific details such as year and mileage. Supported catalog updates can refresh parts of the snapshot.
 - An [ad image](../../../src/Services/AdService/AdService.Domain/ValueObjects/AdImage.cs) references the original file and thumbnails stored by File Management.
 

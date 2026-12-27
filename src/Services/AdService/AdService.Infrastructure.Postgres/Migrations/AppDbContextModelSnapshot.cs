@@ -568,7 +568,7 @@ namespace AdService.Infrastructure.Migrations
                                 .IsRequired();
                         });
 
-                    b.OwnsOne("AdService.Domain.ValueObjects.SellerSnapshot", "Seller", b1 =>
+                    b.OwnsOne("AdService.Domain.ValueObjects.SellerContact", "Seller", b1 =>
                         {
                             b1.Property<Guid>("AdId")
                                 .HasColumnType("uuid")
@@ -581,40 +581,34 @@ namespace AdService.Infrastructure.Migrations
                                 .HasMaxLength(50)
                                 .HasColumnType("character varying(50)");
 
-                            b1.Property<Guid>("ImageId")
-                                .HasColumnType("uuid");
-
-                            b1.Property<DateTime>("RegistrationDate")
-                                .HasColumnType("timestamp with time zone");
-
                             b1.HasKey("AdId", "SellerId");
 
                             b1.HasIndex("AdId")
                                 .IsUnique();
 
-                            b1.ToTable("SellerSnapshots", (string)null);
+                            b1.ToTable("SellerContacts", (string)null);
 
                             b1.WithOwner()
                                 .HasForeignKey("AdId");
 
                             b1.OwnsOne("AdService.Domain.ValueObjects.PhoneNumber", "PhoneNumber", b2 =>
                                 {
-                                    b2.Property<Guid>("SellerSnapshotAdId")
+                                    b2.Property<Guid>("SellerContactAdId")
                                         .HasColumnType("uuid");
 
-                                    b2.Property<Guid>("SellerSnapshotSellerId")
+                                    b2.Property<Guid>("SellerContactSellerId")
                                         .HasColumnType("uuid");
 
                                     b2.Property<string>("E164")
                                         .IsRequired()
                                         .HasColumnType("text");
 
-                                    b2.HasKey("SellerSnapshotAdId", "SellerSnapshotSellerId");
+                                    b2.HasKey("SellerContactAdId", "SellerContactSellerId");
 
-                                    b2.ToTable("SellerSnapshots");
+                                    b2.ToTable("SellerContacts");
 
                                     b2.WithOwner()
-                                        .HasForeignKey("SellerSnapshotAdId", "SellerSnapshotSellerId");
+                                        .HasForeignKey("SellerContactAdId", "SellerContactSellerId");
                                 });
 
                             b1.Navigation("PhoneNumber");

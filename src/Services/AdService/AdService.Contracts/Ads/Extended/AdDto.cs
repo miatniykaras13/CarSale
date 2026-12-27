@@ -1,5 +1,4 @@
 ﻿using AdService.Contracts.Ads.Default;
-using AdService.Contracts.Ads.Default.Snapshots;
 using AdService.Contracts.Ads.Extended.Snapshots;
 using AdService.Domain.Enums;
 
@@ -13,6 +12,6 @@ public record AdDto(
     LocationDto? Location,
     int Views,
     string AdStatus,
-    SellerSnapshotDto Seller,
+    SellerContactDto Seller,
     CarSnapshotDto? Car,
     CommentDto? Comment);

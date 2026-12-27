@@ -17,7 +17,7 @@ The backend is written in C# on .NET 9. The project explores service-to-service 
 
 | Service             | Responsibility                                                                                                            | Stack                                                                   |
 | ------------------- | ------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| **Ad Service**      | Manages ads, moderation, filtering, and pagination. Stores vehicle and seller snapshots with each ad.                     | ASP.NET Core REST API, PostgreSQL, EF Core, MediatR, FusionCache, Redis |
+| **Ad Service**      | Manages ads, moderation, filtering, and pagination. Stores a vehicle snapshot and seller contact with each ad.                     | ASP.NET Core REST API, PostgreSQL, EF Core, MediatR, FusionCache, Redis |
 | **Auto Catalog**    | Manages brands, models, generations, engines, and vehicle configurations. Publishes events for supported catalog updates. | ASP.NET Core REST API, PostgreSQL, EF Core, MediatR, MassTransit        |
 | **File Management** | Streams file uploads, generates thumbnails, and issues temporary download links.                                          | ASP.NET Core gRPC, MinIO, SQLite, ImageSharp                            |
 | **Profile Service** | Manages user profiles and profile photos. Exposes profile details and ad snapshots.                                       | ASP.NET Core REST API, PostgreSQL, EF Core, Keycloak, gRPC client       |
@@ -69,7 +69,7 @@ flowchart LR
     Profile -->|"REST · account administration"| Keycloak
 ```
 
-The seller snapshot currently comes from an in-process stub in Ad Service. Profile Service exposes its own REST API for profile operations. [Seller profile stub](src/Services/AdService/AdService.Infrastructure.ProfileService/ProfileServiceClient.cs) · [Profile API endpoints](src/Services/ProfileService/ProfileService.Presenters/Endpoints)
+Ad Service currently initializes the ad's contact name and phone from an in-process stub. Profile Service exposes its own REST API for profile operations. [Seller profile stub](src/Services/AdService/AdService.Infrastructure.ProfileService/ProfileServiceClient.cs) · [Profile API endpoints](src/Services/ProfileService/ProfileService.Presenters/Endpoints)
 
 ### Data ownership
 

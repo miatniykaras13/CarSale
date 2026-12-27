@@ -32,7 +32,7 @@ public class CreateAd : ICarterModule
                 if (response.AdExisted)
                     return Results.Ok(response);
 
-                return Results.CreatedAtRoute($"/ads/{response.AdId}", response);
+                return Results.CreatedAtRoute("GetAdById", new { adId = response.AdId }, response);
             })
             .RequireAuthorization()
             .WithName("CreateAd")
@@ -46,6 +46,6 @@ public class CreateAd : ICarterModule
                 Description = "Creates a new advertisement draft for the authenticated user. " +
                               "If the user already has an existing draft, returns 200 OK with the existing draft's id. " +
                               "Otherwise, creates a new ad and returns 201 Created with the new ad id. " +
-                              "The seller snapshot is automatically created from the provided token.",
+                              "The seller contact records the authenticated user as the ad owner.",
             });
 }

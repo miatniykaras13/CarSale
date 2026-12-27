@@ -38,6 +38,6 @@ The marketplace record linked to an **Account**, with its own profile ID, contac
 
 An **Account** holder who owns an **Advertisement**.
 
-**Seller snapshot**
+**Seller contact**
 
-The **Seller**'s identity and contact details recorded on an **Advertisement**.
+The owner account ID and the per-ad display name and phone number recorded on an **Advertisement**. The contact details can belong to someone other than the owner.
