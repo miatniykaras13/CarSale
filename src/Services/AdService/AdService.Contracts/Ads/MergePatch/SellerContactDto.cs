@@ -1,6 +1,6 @@
 ﻿namespace AdService.Contracts.Ads.MergePatch;
 
-public record SellerSnapshotDto
+public record SellerContactDto
 {
     public string? DisplayName { get; set; }
 

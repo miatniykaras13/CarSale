@@ -1,7 +1,6 @@
 using AdService.Application.Abstractions.Data;
 using AdService.Application.Abstractions.FileStorage;
 using AdService.Contracts.Ads.Default;
-using AdService.Contracts.Ads.Default.Snapshots;
 using AdService.Contracts.Ads.ListItems;
 using AdService.Domain.Aggregates;
 using AdService.Domain.Enums;
@@ -91,7 +90,7 @@ public class GetAdsHandler(IAppDbContext dbContext, IFileStorage fileStorage)
                 (float?)ad.Car.Engine!.Volume,
                 ad.Car.Engine.FuelType.Name,
                 ad.Car.BodyType!.Name),
-            new SellerSnapshotDto(ad.Seller.SellerId, ad.Seller.DisplayName,
+            new SellerContactDto(ad.Seller.SellerId, ad.Seller.DisplayName,
                 ad.Seller.PhoneNumber == null ? null : new PhoneNumberDto(ad.Seller.PhoneNumber.E164)),
             ad.Images.OrderBy(image => image.Id).Select(image => (Guid?)image.Id).FirstOrDefault(),
             (int?)ad.Price!.Amount,
@@ -119,7 +118,7 @@ public class GetAdsHandler(IAppDbContext dbContext, IFileStorage fileStorage)
         string? Description,
         AdStatus Status,
         CarSnapshotListItemDto Car,
-        SellerSnapshotDto Seller,
+        SellerContactDto Seller,
         Guid? ImageId,
         int? PriceAmount,
         string? CurrencyCode,

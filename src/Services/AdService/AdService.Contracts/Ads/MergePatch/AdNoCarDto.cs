@@ -12,5 +12,5 @@ public record AdNoCarDto
 
     public LocationDto? Location { get; set; }
 
-    public SellerSnapshotDto? Seller { get; set; }
+    public SellerContactDto? Seller { get; set; }
 }

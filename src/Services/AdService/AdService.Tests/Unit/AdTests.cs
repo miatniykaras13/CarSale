@@ -238,14 +238,14 @@ public class AdTests
 
     private Money GetMoney() => Money.Of(Currency.Of("BYN").Value, 1200).Value;
 
-    private SellerSnapshot GetSellerSnapshot(Guid sellerId) =>
-        SellerSnapshot.Of(sellerId, "gsd", DateTime.UtcNow, sellerId, GetPhoneNumber()).Value;
+    private SellerContact GetSellerContact(Guid sellerId) =>
+        SellerContact.Of(sellerId, "gsd", GetPhoneNumber()).Value;
 
     private Location GetLocation() => Location.Of("fdasgs", "fdgsgs").Value;
 
     private PhoneNumber GetPhoneNumber() => PhoneNumber.Of("+375297304300").Value;
 
-    private Ad GetAd() => Ad.Create(GetSellerSnapshot(Guid.CreateVersion7())).Value;
+    private Ad GetAd() => Ad.Create(GetSellerContact(Guid.CreateVersion7())).Value;
 
     private ModerationResult GetFailedModerationResult() =>
         ModerationResult.Of(Guid.NewGuid(), DateTime.UtcNow, DenyReason.FRAUD_SUSPICION).Value;

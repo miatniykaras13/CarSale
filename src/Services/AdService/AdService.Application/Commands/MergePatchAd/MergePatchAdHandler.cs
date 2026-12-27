@@ -30,7 +30,7 @@ public class MergePatchAdCommandHandler(
         {
             Title = ad.Title,
             Description = ad.Description,
-            Seller = new SellerSnapshotDto
+            Seller = new SellerContactDto
             {
                 DisplayName = ad.Seller.DisplayName,
                 Phone = new PhoneNumberDto { Number = ad.Seller.PhoneNumber?.E164 },
@@ -105,7 +105,6 @@ public class MergePatchAdCommandHandler(
         }
 
 
-        var previousSeller = ad.Seller;
         PhoneNumber? phoneNumber = null;
 
         if (patchedDto.Seller?.Phone?.Number is not null)
@@ -115,11 +114,9 @@ public class MergePatchAdCommandHandler(
             phoneNumber = phoneResult.Value;
         }
 
-        var sellerResult = SellerSnapshot.Of(
-            previousSeller.SellerId,
+        var sellerResult = SellerContact.Of(
+            ad.Seller.SellerId,
             patchedDto.Seller?.DisplayName,
-            previousSeller.RegistrationDate,
-            previousSeller.ImageId,
             phoneNumber);
 
         if (sellerResult.IsFailure) return UnitResult.Failure<List<Error>>(sellerResult.Error);

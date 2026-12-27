@@ -41,7 +41,7 @@ public static class DbContextExtensions
 
                 var phoneNumbers = PhoneNumberFaker.Fake(4);
 
-                var sellers = SellerSnapshotFaker.Fake(6, phoneNumbers);
+                var sellers = SellerContactFaker.Fake(6, phoneNumbers);
 
                 var locations = LocationFaker.Fake(4);
 
@@ -93,7 +93,7 @@ public static class DbContextExtensions
 
                 var phoneNumbers = PhoneNumberFaker.Fake(4);
 
-                var sellers = SellerSnapshotFaker.Fake(6, phoneNumbers);
+                var sellers = SellerContactFaker.Fake(6, phoneNumbers);
 
                 var locations = LocationFaker.Fake(4);
 
@@ -123,7 +123,7 @@ public static class DbContextExtensions
         CarSnapshot[] carSnapshots,
         Location[] locations,
         Money[] money,
-        SellerSnapshot[] sellers,
+        SellerContact[] sellers,
         CarOption[] carOptions,
         out List<Comment> comments)
     {

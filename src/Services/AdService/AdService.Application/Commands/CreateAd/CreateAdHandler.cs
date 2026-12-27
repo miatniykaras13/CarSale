@@ -3,7 +3,6 @@ using AdService.Application.Abstractions.UserProfiles;
 using AdService.Domain.Aggregates;
 using AdService.Domain.Enums;
 using AdService.Domain.ValueObjects;
-using Microsoft.Extensions.Logging;
 
 namespace AdService.Application.Commands.CreateAd;
 
@@ -46,17 +45,15 @@ public class CreateAdCommandHandler(
 
         if (phoneNumberResult.IsFailure) return Result.Failure<CreateAdResponse, List<Error>>(phoneNumberResult.Error);
 
-        var sellerSnapshotResult = SellerSnapshot.Of(
+        var sellerContactResult = SellerContact.Of(
             userId,
             userDto.DisplayName,
-            userDto.RegisteredAt,
-            userDto.ImageId,
             phoneNumberResult.Value);
 
-        if (sellerSnapshotResult.IsFailure)
-            return Result.Failure<CreateAdResponse, List<Error>>(sellerSnapshotResult.Error);
+        if (sellerContactResult.IsFailure)
+            return Result.Failure<CreateAdResponse, List<Error>>(sellerContactResult.Error);
 
-        var adResult = Ad.Create(sellerSnapshotResult.Value);
+        var adResult = Ad.Create(sellerContactResult.Value);
 
         if (adResult.IsFailure)
             return Result.Failure<CreateAdResponse, List<Error>>(adResult.Error);

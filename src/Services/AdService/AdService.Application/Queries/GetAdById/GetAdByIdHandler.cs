@@ -59,7 +59,7 @@ public class GetAdByIdQueryHandler(
         if (ad.Seller.PhoneNumber is not null)
             phoneNumberDto = new PhoneNumberDto(ad.Seller.PhoneNumber!.E164);
 
-        var sellerDto = new SellerSnapshotDto(ad.Seller.SellerId, ad.Seller.DisplayName, phoneNumberDto);
+        var sellerDto = new SellerContactDto(ad.Seller.SellerId, ad.Seller.DisplayName, phoneNumberDto);
 
         LocationDto? locationDto = null;
         if (ad.Location is not null)
