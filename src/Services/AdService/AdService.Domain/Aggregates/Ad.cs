@@ -85,7 +85,7 @@ public sealed class Ad : Aggregate<Guid>
             Seller = seller,
             Status = AdStatus.DRAFT,
             CreatedAt = DateTime.UtcNow,
-            CreatedBy = seller.DisplayName!,
+            CreatedBy = "system",
         };
 
         ad.AddDomainEvent(new AdCreatedEvent(ad));
@@ -178,7 +178,7 @@ public sealed class Ad : Aggregate<Guid>
                 "Ad's status must be draft, published, paused or denied to update"));
         }
 
-        if (Car is null)
+        if (Car is null && (title != Title || description != Description || price != Price || location != Location))
         {
             return Result.Failure<Ad, Error>(Error.Domain(
                 "ad.car_snapshot.is_conflict",
@@ -222,7 +222,6 @@ public sealed class Ad : Aggregate<Guid>
         return Result.Success<Ad, Error>(this);
     }
 
-    // should be called first when updating the draft
     public Result<Ad, Error> UpdateCar(CarSnapshot car)
     {
         if (IsExpired)
@@ -334,6 +333,13 @@ public sealed class Ad : Aggregate<Guid>
             return UnitResult.Failure(Error.Domain(
                 "ad.location.is_conflict",
                 "Ad cannot be submitted without the location information"));
+        }
+
+        if (!Seller.IsComplete())
+        {
+            return UnitResult.Failure(Error.Domain(
+                "ad.seller_contact.is_conflict",
+                "A valid seller name and phone number are required to submit the ad."));
         }
 
         Status = AdStatus.PENDING;

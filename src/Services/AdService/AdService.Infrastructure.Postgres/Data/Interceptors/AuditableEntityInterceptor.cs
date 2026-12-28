@@ -32,7 +32,7 @@ public class AuditableEntityInterceptor : SaveChangesInterceptor
             if (entry.State == EntityState.Added)
             {
                 entry.Entity.CreatedAt = DateTime.UtcNow;
-                entry.Entity.CreatedBy = "vlad";
+                entry.Entity.CreatedBy ??= "system";
             }
 
             if (entry.State == EntityState.Added || entry.State == EntityState.Modified ||

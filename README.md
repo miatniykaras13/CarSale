@@ -69,7 +69,7 @@ flowchart LR
     Profile -->|"REST · account administration"| Keycloak
 ```
 
-Ad Service currently initializes the ad's contact name and phone from an in-process stub. Profile Service exposes its own REST API for profile operations. [Seller profile stub](src/Services/AdService/AdService.Infrastructure.ProfileService/ProfileServiceClient.cs) · [Profile API endpoints](src/Services/ProfileService/ProfileService.Presenters/Endpoints)
+Ad Service stores the contact name and phone supplied by the seller. Draft creation works while Profile Service is offline. Profile Service exposes its own REST API for profile operations. [Profile API endpoints](src/Services/ProfileService/ProfileService.Presenters/Endpoints)
 
 ### Data ownership
 
@@ -90,15 +90,41 @@ flowchart LR
 
 | Step                | Request                                        | Result                                                                                                                          |
 | ------------------- | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| Create a draft      | `POST /ads`                                    | Ad Service uses the seller ID from the JWT to create or return a draft.                                                         |
+| Create a draft      | `POST /ads`                                    | Ad Service records the owner ID from the JWT and leaves the name and phone empty.                                               |
 | Select the vehicle  | `PATCH /ads/{adId}/car`                        | Ad Service checks the selected specifications and stores a vehicle snapshot.                                                    |
-| Add ad details      | `PATCH /ads/{adId}`                            | The seller sets a title, price, city, and region.                                                                               |
+| Add ad details      | `PATCH /ads/{adId}`                            | The seller sets the contact name, phone number, title, price, city, and region.                                                 |
 | Upload a photo      | `POST /ads/{adId}/images`                      | The seller sends `multipart/form-data` with a `file` field. File Management stores the original and generates three thumbnails. |
 | Submit for review   | `POST /ads/{adId}/submit`                      | The seller moves the ad from `DRAFT` to `PENDING` after filling in the required fields and adding a photo.                      |
 | Approve and publish | `POST /ads/{adId}/publish`                     | A moderator moves the ad to `PUBLISHED`.                                                                                        |
 | View the ad         | `GET /ads/{adId}` and `GET /ads/{adId}/images` | A buyer can read the ad and retrieve its photos.                                                                                |
 
-Send the following request through the gateway over HTTPS with a draft ID and the seller's access token. It selects the seeded Volkswagen Passat B5 restyling configuration and sets the year to 2004. [Seeded vehicles](src/Services/AutoCatalog/AutoCatalog.Infrastructure/Seeding/InitialData/Cars.cs) · [Seeded generations](src/Services/AutoCatalog/AutoCatalog.Infrastructure/Seeding/InitialData/Generations.cs)
+Create the draft through the gateway over HTTPS with the seller's access token.
+
+```http
+POST /api/ads HTTP/1.1
+Host: localhost:6064
+Authorization: Bearer <access_token>
+```
+
+Send no request body. A new draft returns `201` with its ID and a `Location` header. Below the three-ad limit, an existing draft returns `200` with its original ID and keeps its contacts. At the limit, creation returns `409`.
+
+Fill in the ad's contact details together or separately. Only the owner can edit them. A name must contain 1–50 characters, including at least one non-whitespace character and no null characters. Send the phone in E.164 format with a leading `+` and 6–15 ASCII digits, starting with 1–9. Invalid values return `400`. Submission for moderation requires both fields.
+
+```http
+PATCH /api/ads/{adId} HTTP/1.1
+Host: localhost:6064
+Authorization: Bearer <access_token>
+Content-Type: application/merge-patch+json
+
+{
+  "seller": {
+    "displayName": "Ivan",
+    "phone": { "number": "+375291234567" }
+  }
+}
+```
+
+Use the returned draft ID in the following request. It selects the seeded Volkswagen Passat B5 restyling configuration and sets the year to 2004. [Seeded vehicles](src/Services/AutoCatalog/AutoCatalog.Infrastructure/Seeding/InitialData/Cars.cs) · [Seeded generations](src/Services/AutoCatalog/AutoCatalog.Infrastructure/Seeding/InitialData/Generations.cs)
 
 ```http
 PATCH /api/ads/{adId}/car HTTP/1.1
@@ -256,5 +282,5 @@ The examples assume the local HTTPS certificate is trusted. `/health` returns `2
 
 ## Roadmap
 
-- Connect Ad Service to Profile Service for seller data.
+- Show ad summaries on profiles and remove the owner's ads and photos when a profile is deleted.
 - Build a web UI for browsing, creating, and moderating ads.

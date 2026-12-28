@@ -1,4 +1,5 @@
-﻿using AdService.Application.Abstractions.Data;
+﻿using System.Text.Json;
+using AdService.Application.Abstractions.Data;
 using AdService.Application.Abstractions.Helpers;
 using AdService.Contracts.Ads.MergePatch;
 using AdService.Domain.ValueObjects;
@@ -43,7 +44,15 @@ public class MergePatchAdCommandHandler(
             },
         };
 
-        var patchedDto = mergePatchHelper.ApplyMergePatch(adDto, command.Patch);
+        AdNoCarDto patchedDto;
+        try
+        {
+            patchedDto = mergePatchHelper.ApplyMergePatch(adDto, command.Patch);
+        }
+        catch (JsonException)
+        {
+            return UnitResult.Failure<List<Error>>(Error.Validation("ad", "Invalid merge patch field type."));
+        }
 
         bool priceChanged = patchedDto.Price?.Amount != ad.Price?.Amount ||
                             patchedDto.Price?.Currency?.CurrencyCode != ad.Price?.Currency.CurrencyCode;

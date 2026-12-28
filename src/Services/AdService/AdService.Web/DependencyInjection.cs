@@ -4,7 +4,6 @@ using AdService.Infrastructure.Core;
 using AdService.Infrastructure.FileStorage;
 using AdService.Infrastructure.MessageBus;
 using AdService.Infrastructure.Postgres;
-using AdService.Infrastructure.ProfileService;
 using AdService.Infrastructure.Redis;
 using AdService.Presenters;
 using BuildingBlocks.Exceptions.Handlers;
@@ -28,7 +27,6 @@ public static class DependencyInjection
             .AddApplication(configuration)
             .AddBackgroundServices()
             .AddFileStorage(configuration)
-            .AddProfileServiceCommunication()
             .AddAutoCatalogCommunication(configuration)
             .AddHybridCachingWithFusionAndRedis(configuration)
             .AddPresenters()

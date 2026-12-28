@@ -29,17 +29,22 @@ public record SellerContact
     }
 
 
+    private static bool IsValidName(string name) =>
+        !string.IsNullOrWhiteSpace(name) && name.Length <= MAX_NAME_LENGTH && !name.Contains('\0');
+
+    public bool IsComplete() =>
+        DisplayName is not null && IsValidName(DisplayName) && PhoneNumber is not null && PhoneNumber.IsValid();
+
     public static Result<SellerContact, Error> Of(
         Guid sellerId,
         string? displayName,
         PhoneNumber? phoneNumber)
     {
-        if (displayName?.Length > MAX_NAME_LENGTH)
+        if (displayName is not null && !IsValidName(displayName))
         {
-            return Result.Failure<SellerContact, Error>(Error.Domain(
-                // Preserve the error code returned to existing API clients.
-                "seller_snapshot.display_name.is.conflict",
-                $"Display name must be less than or equal to {MAX_NAME_LENGTH}."));
+            return Result.Failure<SellerContact, Error>(Error.Validation(
+                "seller.display_name",
+                $"Display name must contain 1–{MAX_NAME_LENGTH} characters and cannot be blank or contain null characters."));
         }
 
         SellerContact contact = new(sellerId, displayName, phoneNumber);

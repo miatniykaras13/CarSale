@@ -15,6 +15,7 @@ public class AdTests
     {
         var ad = GetAd();
 
+        ad.CreatedBy.Should().Be("system");
         ad.Status.Should().Be(AdStatus.DRAFT);
         ad.DomainEvents.Should().Contain(new AdCreatedEvent(ad));
     }
@@ -90,6 +91,48 @@ public class AdTests
         result.IsSuccess.Should().Be(true);
         ad.Status.Should().Be(AdStatus.PENDING);
         ad.DomainEvents.Should().Contain(new AdSubmittedEvent(ad));
+    }
+
+    [Theory]
+    [InlineData(AdStatus.DRAFT, false, false)]
+    [InlineData(AdStatus.DRAFT, false, true)]
+    [InlineData(AdStatus.DRAFT, true, false)]
+    [InlineData(AdStatus.DRAFT, true, true)]
+    [InlineData(AdStatus.DENIED, false, false)]
+    [InlineData(AdStatus.DENIED, false, true)]
+    [InlineData(AdStatus.DENIED, true, false)]
+    [InlineData(AdStatus.DENIED, true, true)]
+    public void Submit_RequiresBothContactsOnlyAtModeration(AdStatus status, bool hasName, bool hasPhone)
+    {
+        var ad = GetAd();
+        ad.UpdateCar(GetCarSnapshot());
+        ad.Update(title: "Lorem ipsum", price: GetMoney(), location: GetLocation());
+        ad.AddImages(GetImages());
+        if (status == AdStatus.DENIED)
+        {
+            ad.Submit().IsSuccess.Should().BeTrue();
+            ad.Deny(GetFailedModerationResult()).IsSuccess.Should().BeTrue();
+        }
+
+        var contact = SellerContact.Of(ad.Seller.SellerId, hasName ? "Seller" : null, hasPhone ? GetPhoneNumber() : null);
+        ad.UpdateMergePatch(ad.Title, ad.Description, ad.Price, ad.Location, contact.Value).IsSuccess.Should().BeTrue();
+        var before = ad.DomainEvents.ToArray();
+
+        var result = ad.Submit();
+
+        if (hasName && hasPhone)
+        {
+            result.IsSuccess.Should().BeTrue();
+            ad.Status.Should().Be(AdStatus.PENDING);
+            ad.DomainEvents.Skip(before.Length).Should().Contain(new AdSubmittedEvent(ad));
+        }
+        else
+        {
+            result.IsFailure.Should().BeTrue();
+            result.Error.Code.Should().Be("ad.seller_contact.is_conflict");
+            ad.Status.Should().Be(status);
+            ad.DomainEvents.Should().Equal(before);
+        }
     }
 
     [Fact]

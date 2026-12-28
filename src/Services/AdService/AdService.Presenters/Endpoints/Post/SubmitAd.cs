@@ -36,6 +36,7 @@ public class SubmitAd : ICarterModule
             .RequireAuthorization()
             .WithName("SubmitAd")
             .Produces(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status409Conflict)
             .Produces(StatusCodes.Status403Forbidden)
             .Produces(StatusCodes.Status200OK)
             .WithTags("AdLifecycle")
@@ -43,7 +44,7 @@ public class SubmitAd : ICarterModule
             {
                 Summary = "Submit ad for moderation",
                 Description = "Submits a draft advertisement for moderator review. " +
-                              "The ad must be in the 'Draft' state and all required fields must be filled. " +
+                              "Draft and denied ads require all details, including the seller name and phone number. " +
                               "After submission, the ad enters the 'Pending' state. " +
                               "Only the ad owner can submit their ad.",
             });

@@ -4,7 +4,6 @@ using BuildingBlocks.Extensions;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
-using Microsoft.OpenApi.Models;
 
 namespace AdService.Presenters.Endpoints.Post;
 
@@ -17,12 +16,11 @@ public class CreateAd : ICarterModule
                 ISender sender,
                 CancellationToken ct) =>
             {
-                var userId = user.FindFirstValue(ClaimTypes.NameIdentifier);
-
-                if (userId is null)
+                if (!Guid.TryParse(user.FindFirstValue(ClaimTypes.NameIdentifier), out var userId) ||
+                    userId == Guid.Empty)
                     return Results.Unauthorized();
 
-                var result = await sender.Send(new CreateAdCommand(Guid.Parse(userId)), ct);
+                var result = await sender.Send(new CreateAdCommand(userId), ct);
 
                 if (result.IsFailure)
                     return result.Error.ToProblemDetails(context);
@@ -37,15 +35,17 @@ public class CreateAd : ICarterModule
             .RequireAuthorization()
             .WithName("CreateAd")
             .Produces<CreateAdResponse>(StatusCodes.Status201Created)
-            .Produces(StatusCodes.Status401Unauthorized)
             .Produces<CreateAdResponse>(StatusCodes.Status200OK)
+            .Produces(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status409Conflict)
             .WithTags("Ads")
-            .WithOpenApi(op => new OpenApiOperation(op)
+            .WithOpenApi(op =>
             {
-                Summary = "Create ad",
-                Description = "Creates a new advertisement draft for the authenticated user. " +
-                              "If the user already has an existing draft, returns 200 OK with the existing draft's id. " +
-                              "Otherwise, creates a new ad and returns 201 Created with the new ad id. " +
-                              "The seller contact records the authenticated user as the ad owner.",
+                op.Summary = "Create ad";
+                op.Description = "Creates a draft owned by the authenticated user and returns 201 Created. " +
+                                 "Send no body. Add the seller name and phone via PATCH /ads/{id} before submission. " +
+                                 "Once the user has three ads, returns 409 Conflict. Below that limit, " +
+                                 "an existing draft returns 200 OK with its original id and contact details unchanged.";
+                return op;
             });
 }

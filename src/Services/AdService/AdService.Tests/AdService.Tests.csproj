@@ -10,6 +10,7 @@
       <ProjectReference Include="..\AdService.Domain\AdService.Domain.csproj" />
       <ProjectReference Include="..\AdService.Infrastructure.Postgres\AdService.Infrastructure.Postgres.csproj" />
       <ProjectReference Include="..\AdService.Presenters\AdService.Presenters.csproj" />
+      <ProjectReference Include="..\AdService.Web\AdService.Web.csproj" />
     </ItemGroup>
 
     <ItemGroup>

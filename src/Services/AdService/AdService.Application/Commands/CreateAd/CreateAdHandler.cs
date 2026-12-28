@@ -1,5 +1,4 @@
 ﻿using AdService.Application.Abstractions.Data;
-using AdService.Application.Abstractions.UserProfiles;
 using AdService.Domain.Aggregates;
 using AdService.Domain.Enums;
 using AdService.Domain.ValueObjects;
@@ -7,8 +6,7 @@ using AdService.Domain.ValueObjects;
 namespace AdService.Application.Commands.CreateAd;
 
 public class CreateAdCommandHandler(
-    IAppDbContext dbContext,
-    IProfileServiceClient profileService) : ICommandHandler<CreateAdCommand, Result<CreateAdResponse, List<Error>>>
+    IAppDbContext dbContext) : ICommandHandler<CreateAdCommand, Result<CreateAdResponse, List<Error>>>
 {
     public async Task<Result<CreateAdResponse, List<Error>>> Handle(
         CreateAdCommand command,
@@ -31,24 +29,7 @@ public class CreateAdCommandHandler(
         if (userDraft is not null)
             return Result.Success<CreateAdResponse, List<Error>>(new CreateAdResponse(userDraft.Id, AdExisted: true));
 
-
-        var userDtoResult = await profileService.GetUserProfileAsync(userId);
-
-        if (userDtoResult.IsFailure)
-            return Result.Failure<CreateAdResponse, List<Error>>(userDtoResult.Error);
-
-        var userDto = userDtoResult.Value;
-
-        var phoneNumberDto = userDto.PhoneNumber;
-
-        var phoneNumberResult = PhoneNumber.Of(phoneNumberDto.Number);
-
-        if (phoneNumberResult.IsFailure) return Result.Failure<CreateAdResponse, List<Error>>(phoneNumberResult.Error);
-
-        var sellerContactResult = SellerContact.Of(
-            userId,
-            userDto.DisplayName,
-            phoneNumberResult.Value);
+        var sellerContactResult = SellerContact.Of(userId, null, null);
 
         if (sellerContactResult.IsFailure)
             return Result.Failure<CreateAdResponse, List<Error>>(sellerContactResult.Error);

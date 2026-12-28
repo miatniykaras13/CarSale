@@ -10,8 +10,8 @@ An [`Ad`](../../../src/Services/AdService/AdService.Domain/Aggregates/Ad.cs) is 
 
 ## Drafts and moderation
 
-- The [create handler](../../../src/Services/AdService/AdService.Application/Commands/CreateAd/CreateAdHandler.cs) checks the seller's three-ad limit before looking for an existing draft to reuse.
-- Submission requires a valid title, at least one image, the required car specifications and year, a price, and a city and region.
+- A new draft has only the owner's account ID in its seller contact. The owner can set the name and phone separately through merge patch, even before selecting a car. The [create handler](../../../src/Services/AdService/AdService.Application/Commands/CreateAd/CreateAdHandler.cs) checks the seller's three-ad limit before looking for an existing draft to reuse. Reusing a draft preserves its contact details.
+- Submission from draft or denied status requires the seller name and phone, a valid title, at least one image, the required car specifications and year, a price, and a city and region.
 - Publication requires an accepted [moderation result](../../../src/Services/AdService/AdService.Domain/ValueObjects/ModerationResult.cs) and sets the expiration time. Denial requires a rejected result.
 
 ### Status transitions
