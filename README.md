@@ -90,9 +90,9 @@ flowchart LR
 
 | Step                | Request                                        | Result                                                                                                                          |
 | ------------------- | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| Create a draft      | `POST /ads`                                    | Ad Service records the owner ID from the JWT and leaves the name and phone empty.                          |
+| Create a draft      | `POST /ads`                                    | Ad Service records the owner ID from the JWT and leaves the name and phone empty.                                               |
 | Select the vehicle  | `PATCH /ads/{adId}/car`                        | Ad Service checks the selected specifications and stores a vehicle snapshot.                                                    |
-| Add ad details      | `PATCH /ads/{adId}`                            | The seller sets a title, price, city, and region.                                                                               |
+| Add ad details      | `PATCH /ads/{adId}`                            | The seller sets the contact name, phone number, title, price, city, and region.                                                 |
 | Upload a photo      | `POST /ads/{adId}/images`                      | The seller sends `multipart/form-data` with a `file` field. File Management stores the original and generates three thumbnails. |
 | Submit for review   | `POST /ads/{adId}/submit`                      | The seller moves the ad from `DRAFT` to `PENDING` after filling in the required fields and adding a photo.                      |
 | Approve and publish | `POST /ads/{adId}/publish`                     | A moderator moves the ad to `PUBLISHED`.                                                                                        |
@@ -282,5 +282,5 @@ The examples assume the local HTTPS certificate is trusted. `/health` returns `2
 
 ## Roadmap
 
-- Connect Ad Service to Profile Service for seller data.
+- Show ad summaries on profiles and remove the owner's ads and photos when a profile is deleted.
 - Build a web UI for browsing, creating, and moderating ads.
