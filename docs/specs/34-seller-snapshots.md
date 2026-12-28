@@ -53,7 +53,7 @@
 
 ### Functional requirements
 
-- **FR-001** · Authenticate `POST /ads` without a request body. Use the validated Keycloak subject as the only source of ownership. Preserve the three-ad limit before draft reuse. Return an existing draft without modifying it. Make no Profile Service call and remove the obsolete lookup stub, client wiring and unused lookup contracts.
+- **FR-001** · Authenticate `POST /ads` without a request body. Use the validated Keycloak subject as the only source of ownership. Set `CreatedBy` to `"system"` on new ads. Preserve the three-ad limit before draft reuse. Return an existing draft without modifying it. Make no Profile Service call and remove the obsolete lookup stub, client wiring and unused lookup contracts.
 - **FR-002** · Rename `SellerSnapshot` to `SellerContact`. Initialize only `SellerId` from the JWT. Persist `DisplayName` and `PhoneNumber` as null until supplied by the owner. Keep profile photos and registration dates out of ad contacts and events.
 - **FR-005** · Use MassTransit over RabbitMQ for ad summaries from Ad Service to Profile Service and profile deletion events from Profile Service to Ad Service. Deliver committed changes reliably across temporary broker or consumer downtime. Handle duplicates, reordering and replay without stale summaries or resurrected data. Rolled-back operations produce no effects. Document recovery for failed deliveries.
 - **FR-006** · After propagation, cached details and list responses must agree. Keep the existing public seller response fields and access checks.
@@ -77,7 +77,7 @@
 
 ## Success criteria
 
-- **SC-001** · Create drafts under two JWT subjects with Profile Service unavailable. Verify zero profile lookups, null contact fields and JWT ownership even if the body attempts to supply a different owner. Missing or invalid authentication returns `401` with zero inserts.
+- **SC-001** · Create drafts under two JWT subjects with Profile Service unavailable. Verify zero profile lookups, null contact fields, `CreatedBy = "system"` and JWT ownership even if the body attempts to supply a different owner. Missing or invalid authentication returns `401` with zero inserts.
 - **SC-004** · Verify both message directions using MassTransit and RabbitMQ. Reverse and replay summary deliveries, stop and restart the consumer, interrupt broker availability and replay a profile deletion. Verify the latest committed summaries for surviving owners and no resurrection for deleted owners.
 - **SC-007** · Run seeding twice on fresh and previously seeded databases. Each of the six demo ads resolves to one matching profile. Verify stable IDs, preserved manual edits and no duplicates or changes to unrelated accounts.
 - **SC-008** · Compare stored and returned summaries with their source ads before and after updates, including null fields, delayed deliveries and replay. Verify one row per ad, correct contacts and unchanged profile contact fields. After delivery, verify `GET /profiles/me/ads` returns all of the authenticated owner's ads and `GET /profiles/{id}/ads` returns exactly those in `PUBLISHED`, `ARCHIVED` or `SOLD` status.
