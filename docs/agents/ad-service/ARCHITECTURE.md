@@ -12,6 +12,14 @@ Ad Service follows Clean Architecture. `AdService.Application` places feature fo
 2. The [publish handler](../../../src/Services/AdService/AdService.Application/Commands/PublishAd/PublishAdHandler.cs) loads the ad, constructs an accepted moderation result, and calls `Ad.Publish` with the configured lifespan. See [Drafts and moderation](DOMAIN.md#drafts-and-moderation) for the allowed states.
 3. The handler saves the aggregate through [`IAppDbContext`](../../../src/Services/AdService/AdService.Application/Abstractions/Data/IAppDbContext.cs). The [PostgreSQL save interceptor](../../../src/Services/AdService/AdService.Infrastructure.Postgres/Data/Interceptors/DispatchDomainEventsInterceptor.cs) dispatches domain events, and the [ad update handler](../../../src/Services/AdService/AdService.Application/EventHandlers/Domain/AdUpdatedEventHandler.cs) invalidates the cached ad detail.
 
+## Ad summaries
+
+The [startup initializer](../../../src/Services/AdService/AdService.Web/ApiExtensions.cs) installs the [summary outbox](../../../src/Services/AdService/AdService.Infrastructure.Postgres/Data/AdSummaryOutbox.cs) after schema creation and seeding. Both fresh and existing databases need permission to create tables, triggers and functions on first start. The initial transaction marks every existing ad for delivery.
+
+Writes to `Ads`, `SellerContacts`, `AdPrices` and `CarSnapshots` increment a per-ad revision and mark it pending in the same PostgreSQL transaction. A rollback undoes both changes. The row survives acknowledgement so concurrent edits and replay retain monotonic revisions. Hard deletion cascades to the outbox. Soft deletion publishes `DELETED` and restoration publishes the new status.
+
+The [publisher](../../../src/Services/AdService/AdService.Infrastructure.MessageBus/AdSummaryPublisher.cs) reads up to 100 pending revisions and their current summaries in one statement. Multiple edits can coalesce. It invalidates the detail cache and sends each summary through MassTransit to the durable RabbitMQ queue `profile-ad-summaries` (override `RabbitMQ:AdSummaryQueue` on both services together). It clears the pending flag only after broker confirmation and only for that revision. See [recovery and replay](../profile-service/ARCHITECTURE.md#ad-summary-delivery).
+
 ## Infrastructure and contracts
 
 | Boundary | Where to start |

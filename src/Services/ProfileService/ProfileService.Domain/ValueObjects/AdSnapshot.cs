@@ -16,6 +16,12 @@ public record AdSnapshot
 
     public Money? Price { get; private set; }
 
+    public string? DisplayName { get; private set; }
+
+    public string? PhoneNumber { get; private set; }
+
+    public long Revision { get; private set; }
+
     protected AdSnapshot()
     {
     }
@@ -26,13 +32,19 @@ public record AdSnapshot
         string status,
         string? title,
         CarSnapshot? car,
-        Money? price)
+        Money? price,
+        string? displayName = null,
+        string? phoneNumber = null,
+        long revision = 0)
     {
         AdId = adId;
         Status = status;
         Title = title;
         Car = car;
         Price = price;
+        DisplayName = displayName;
+        PhoneNumber = phoneNumber;
+        Revision = revision;
     }
 
     public static Result<AdSnapshot, Error> Of(
@@ -40,8 +52,12 @@ public record AdSnapshot
         string status,
         string? title,
         CarSnapshot? car,
-        Money? price)
+        Money? price,
+        string? displayName = null,
+        string? phoneNumber = null,
+        long revision = 0)
     {
-        return Result.Success<AdSnapshot, Error>(new AdSnapshot(adId, status, title, car, price));
+        return Result.Success<AdSnapshot, Error>(new AdSnapshot(
+            adId, status, title, car, price, displayName, phoneNumber, revision));
     }
 }

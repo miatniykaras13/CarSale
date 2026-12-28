@@ -19,6 +19,12 @@ dotnet test ./src/Services/ProfileService/ProfileService.Tests/ProfileService.Te
 
 To target a test class, append `--filter FullyQualifiedName~UserProfileTests` and substitute the relevant class name. The [CI workflow](../../../.github/workflows/dotnet.yml) runs this project with PostgreSQL and RabbitMQ.
 
+## Verify ad summaries
+
+Set the two integration variables described below. Run `dotnet test ./src/Services/ProfileService/ProfileService.Tests --filter FullyQualifiedName~AdSummaryTests`. The [cross-service tests](../../../src/Services/ProfileService/ProfileService.Tests/Integration/AdSummaryTests.cs) use separate PostgreSQL schemas and unique durable queues. They exercise backfill, a legacy upgrade, a rollback, delayed registration, an offline consumer, repeated and out-of-order deliveries, nullable contacts, soft deletion, restoration and a late delivery after profile deletion. They prime the FusionCache detail entry and compare both ads across detail, list and owner summary after editing the ad and then the profile. Registration tests exercise a delayed Keycloak response and a replay after deletion. [Query tests](../../../src/Services/ProfileService/ProfileService.Tests/Application/GetProfileAdsQueryTests.cs) check contact visibility.
+
+For a real broker outage, use a disposable stack. Prime an ad detail, stop RabbitMQ and edit the contact. Verify the matching `AdSummaryOutbox` row remains pending. Restart RabbitMQ and verify the row clears. Compare list, detail and owner summary for both the edited and untouched ads. Edit the profile phone and verify both ads retain their own contacts. Follow the [replay guide](ARCHITECTURE.md#recover-and-replay-summaries) and check one summary per ad.
+
 ## Verify registration and recovery
 
 The [registration integration tests](../../../src/Services/ProfileService/ProfileService.Tests/Integration/RegistrationTests.cs) require a disposable PostgreSQL server and RabbitMQ on the default virtual host. Set `PROFILE_SERVICE_TEST_POSTGRES` to an Npgsql connection string for the `postgres` database with permission to create databases. Set `PROFILE_SERVICE_TEST_RABBITMQ` to an AMQP URI including credentials. Run the test command above. Without both settings these tests are skipped. The suite disables connections to its own test databases and substitutes the Keycloak HTTP endpoint.

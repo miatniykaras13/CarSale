@@ -10,6 +10,8 @@ namespace ProfileService.Application.Queries.GetProfileAdsById;
 public class GetProfileAdsByIdQueryHandler(IAppDbContext dbContext)
     : IQueryHandler<GetProfileAdsByIdQuery, Result<List<AdSnapshotDto>, List<Error>>>
 {
+    private static readonly string[] PublicStatuses = ["PUBLISHED", "ARCHIVED", "SOLD"];
+
     public async Task<Result<List<AdSnapshotDto>, List<Error>>> Handle(
         GetProfileAdsByIdQuery query,
         CancellationToken cancellationToken)
@@ -33,7 +35,9 @@ public class GetProfileAdsByIdQueryHandler(IAppDbContext dbContext)
                     ad.Car.BodyType),
                 ad.Price == null ? null : new MoneyDto(
                     ad.Price.Amount,
-                    new CurrencyDto(ad.Price.Currency.Code))))
+                    new CurrencyDto(ad.Price.Currency.Code)),
+                PublicStatuses.Contains(ad.Status) ? ad.DisplayName : null,
+                PublicStatuses.Contains(ad.Status) ? ad.PhoneNumber : null))
                 .ToList())
             .SingleOrDefaultAsync(cancellationToken);
 

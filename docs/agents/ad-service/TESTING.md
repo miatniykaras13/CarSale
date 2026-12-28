@@ -29,6 +29,10 @@ dotnet test ./src/Services/AdService/AdService.Tests/AdService.Tests.csproj --fi
 
 The [.NET CI workflow](../../../.github/workflows/dotnet.yml) builds `AdService.Web` and runs the full test project with PostgreSQL configured. To match the CI test selection locally, keep `AD_SERVICE_TEST_POSTGRES` set and run the test command without a filter.
 
+## Check ad summary delivery
+
+Run the [cross-service tests and outage check](../profile-service/TESTING.md#verify-ad-summaries) for changes to the outbox, projection or broker topology.
+
 ## Exercise publication on the local stack
 
 1. Open the [shared Swagger UI](../../../README.md#api-requests-and-swagger), select Ad Service, and sign in as a seller and follow the [publication walkthrough](../../../README.md#example-publishing-a-volkswagen-passat-ad) to select a vehicle, enter the required details, and upload a photo for a seller-owned draft.

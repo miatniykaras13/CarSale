@@ -52,30 +52,33 @@ public class UserProfileConfiguration : IEntityTypeConfiguration<UserProfile>
             adBuilder.Property(x => x.Title)
                 .HasMaxLength(200);
 
+            adBuilder.Property(x => x.DisplayName).HasMaxLength(50);
+            adBuilder.Property(x => x.PhoneNumber).HasMaxLength(16);
+
             adBuilder.OwnsOne(x => x.Car, carBuilder =>
             {
                 carBuilder.Property(x => x.Brand)
                     .HasColumnName("Car_Brand")
-                    .HasMaxLength(100);
+                    .HasMaxLength(200);
 
                 carBuilder.Property(x => x.Model)
                     .HasColumnName("Car_Model")
-                    .HasMaxLength(100);
+                    .HasMaxLength(200);
 
                 carBuilder.Property(x => x.Generation)
                     .HasColumnName("Car_Generation")
-                    .HasMaxLength(100);
+                    .HasMaxLength(200);
 
                 carBuilder.Property(x => x.Year)
                     .HasColumnName("Car_Year");
 
                 carBuilder.Property(x => x.DriveType)
                     .HasColumnName("Car_DriveType")
-                    .HasMaxLength(50);
+                    .HasMaxLength(200);
 
                 carBuilder.Property(x => x.TransmissionType)
                     .HasColumnName("Car_TransmissionType")
-                    .HasMaxLength(50);
+                    .HasMaxLength(200);
 
                 carBuilder.Property(x => x.EngineVolume)
                     .HasColumnName("Car_EngineVolume")
@@ -83,11 +86,11 @@ public class UserProfileConfiguration : IEntityTypeConfiguration<UserProfile>
 
                 carBuilder.Property(x => x.FuelType)
                     .HasColumnName("Car_FuelType")
-                    .HasMaxLength(50);
+                    .HasMaxLength(200);
 
                 carBuilder.Property(x => x.BodyType)
                     .HasColumnName("Car_BodyType")
-                    .HasMaxLength(50);
+                    .HasMaxLength(200);
             });
 
             adBuilder.OwnsOne(x => x.Price, costBuilder =>

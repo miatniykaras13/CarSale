@@ -9,6 +9,7 @@
     </PropertyGroup>
 
     <ItemGroup>
+        <ProjectReference Include="../../AdService/AdService.Infrastructure.MessageBus/AdService.Infrastructure.MessageBus.csproj" />
         <ProjectReference Include="..\ProfileService.Domain\ProfileService.Domain.csproj" />
         <ProjectReference Include="..\ProfileService.Application\ProfileService.Application.csproj" />
         <ProjectReference Include="..\ProfileService.Infrastructure.Postgres\ProfileService.Infrastructure.Postgres.csproj" />
@@ -17,6 +18,7 @@
     </ItemGroup>
 
     <ItemGroup>
+        <PackageReference Include="ZiggyCreatures.FusionCache" Version="2.5.0" />
         <PackageReference Include="FluentAssertions" Version="8.8.0" />
         <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.0.1" />
         <PackageReference Include="RabbitMQ.Client" Version="7.2.0" />

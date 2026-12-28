@@ -5,4 +5,6 @@ public record AdSnapshotDto(
     string Status,
     string? Title,
     CarSnapshotDto? Car,
-    MoneyDto? Price);
+    MoneyDto? Price,
+    string? DisplayName = null,
+    string? PhoneNumber = null);

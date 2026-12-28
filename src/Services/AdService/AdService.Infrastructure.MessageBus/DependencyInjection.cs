@@ -1,6 +1,7 @@
 using MassTransit;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 
 namespace AdService.Infrastructure.MessageBus;
 
@@ -10,6 +11,11 @@ public static class DependencyInjection
         this IServiceCollection services,
         IConfiguration configuration)
     {
+        services.AddOptions<RabbitMQOptions>()
+            .Bind(configuration.GetSection("RabbitMQ"))
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
+
         services.AddMassTransit(x =>
         {
             x.SetKebabCaseEndpointNameFormatter();
@@ -18,15 +24,17 @@ public static class DependencyInjection
 
             x.UsingRabbitMq((context, cfg) =>
             {
-                cfg.ConfigureEndpoints(context);
-                cfg.Host(configuration["RabbitMQ:Host"], h =>
+                var options = context.GetRequiredService<IOptions<RabbitMQOptions>>().Value;
+                cfg.Host(options.Host, h =>
                 {
-                    h.Username(configuration["RabbitMQ:Username"]!);
-                    h.Password(configuration["RabbitMQ:Password"]!);
+                    h.Username(options.Username);
+                    h.Password(options.Password);
                 });
+                cfg.ConfigureEndpoints(context);
             });
         });
 
+        services.AddHostedService<AdSummaryPublisher>();
         return services;
     }
 }

@@ -54,7 +54,9 @@ internal sealed class RegistrationEnvironment : IAsyncDisposable
 
     public int FailedConnections => _failures.Count;
 
-    private string ConnectionString => new NpgsqlConnectionStringBuilder(Environment.GetEnvironmentVariable("PROFILE_SERVICE_TEST_POSTGRES"))
+    public string SummaryQueue => _database + "_ads";
+
+    public string ConnectionString => new NpgsqlConnectionStringBuilder(Environment.GetEnvironmentVariable("PROFILE_SERVICE_TEST_POSTGRES"))
     {
         Database = _database,
         Pooling = false,
@@ -89,6 +91,7 @@ internal sealed class RegistrationEnvironment : IAsyncDisposable
             ["RabbitMQ:Username"] = _factory.UserName,
             ["RabbitMQ:Password"] = _factory.Password,
             ["RabbitMQ:RegistrationQueue"] = _database,
+            ["RabbitMQ:AdSummaryQueue"] = SummaryQueue,
             ["Keycloak:Realm"] = "carsale",
             ["Keycloak:Endpoint"] = "http://keycloak.test",
             ["Keycloak:AdminClientId"] = "client",
@@ -98,6 +101,7 @@ internal sealed class RegistrationEnvironment : IAsyncDisposable
         var services = new ServiceCollection();
         services.AddLogging(builder => builder.AddProvider(new CaptureLogs(Logs)));
         services.ConfigureHttpClientDefaults(client => client.ConfigurePrimaryHttpMessageHandler(() => Keycloak));
+        services.Configure<MassTransit.MassTransitHostOptions>(options => options.WaitUntilStarted = true);
         services.ConfigureDbContext<AppDbContext>(options => options.AddInterceptors(_failures));
         services.AddPostgresInfrastructure(config)
             .AddKeycloakInfrastructure(config)
@@ -159,6 +163,7 @@ internal sealed class RegistrationEnvironment : IAsyncDisposable
         await _admin.DisposeAsync();
         if (_channel is not null)
         {
+            await _channel.QueueDeleteAsync(SummaryQueue, false, false);
             await _channel.QueueDeleteAsync(_database, false, false);
             await _channel.QueueDeleteAsync(_database + "_error", false, false);
             await _channel.QueueDeleteAsync(_database + "_skipped", false, false);

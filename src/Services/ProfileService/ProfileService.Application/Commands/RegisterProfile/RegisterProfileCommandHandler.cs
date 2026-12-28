@@ -50,10 +50,13 @@ public sealed class RegisterProfileCommandHandler(
         if (existing.HasValue)
             return existing.Value;
 
-        dbContext.UserProfiles.Add(profile.Value);
+        var registration = dbContext.UserProfiles.Add(profile.Value);
         try
         {
             await dbContext.SaveChangesAsync(cancellationToken);
+            if (registration.State == EntityState.Detached)
+                return Result.Failure<Guid, List<Error>>(Error.NotFound("account", "Account was deleted."));
+
             return Result.Success<Guid, List<Error>>(profile.Value.Id);
         }
         catch (DbUpdateException)

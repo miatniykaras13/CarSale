@@ -19,6 +19,36 @@ public sealed class RegistrationTests : IAsyncLifetime
     [RegistrationTheory]
     [InlineData(true)]
     [InlineData(false)]
+    public async Task RegistrationCannotRestoreDeletedProfile(bool delayed)
+    {
+        var profile = TestProfiles.Create();
+        var owner = profile.KeycloakId;
+        var resume = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        _system.Keycloak.BeforeRead = (_, ct) => resume.Task.WaitAsync(ct);
+        await _system.StartConsumerAsync();
+        if (delayed)
+        {
+            await _system.PublishAsync(owner);
+            await UntilAsync(() => Task.FromResult(_system.Keycloak.Lookups.Count > 0));
+        }
+
+        await using var db = _system.Context();
+        db.UserProfiles.Add(profile);
+        await db.SaveChangesAsync();
+        db.UserProfiles.Remove(profile);
+        await db.SaveChangesAsync();
+        resume.SetResult();
+        if (!delayed)
+            await _system.PublishAsync(owner);
+
+        await UntilAsync(async () => (await _system.ErrorsAsync()).SingleOrDefault()?.Contains("account_missing") == true);
+        _system.Keycloak.Lookups.Should().Equal(owner);
+        (await db.UserProfiles.AnyAsync()).Should().BeFalse();
+    }
+
+    [RegistrationTheory]
+    [InlineData(true)]
+    [InlineData(false)]
     public async Task ParallelDeliveriesAndReplayPreserveEditedProfile(bool sameEventId)
     {
         var user = Guid.NewGuid();

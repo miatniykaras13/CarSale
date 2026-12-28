@@ -22,7 +22,8 @@ public static class DependencyInjection
                 .SeedDatabase();
         });
 
-        services.AddScoped<IAppDbContext, AppDbContext>();
+        services.AddScoped<IAppDbContext>(sp => sp.GetRequiredService<AppDbContext>());
+        services.AddScoped<AdSnapshotProjection>();
 
         return services;
     }

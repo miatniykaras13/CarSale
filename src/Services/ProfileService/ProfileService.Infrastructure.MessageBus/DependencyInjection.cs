@@ -25,6 +25,7 @@ public static class DependencyInjection
         services.AddMassTransit(bus =>
         {
             bus.AddConsumer<RegistrationEventHandler>();
+            bus.AddConsumer<AdSummaryChangedHandler>();
             bus.UsingRabbitMq((context, cfg) =>
             {
                 var options = context.GetRequiredService<IOptions<RabbitMQOptions>>().Value;
@@ -34,10 +35,18 @@ public static class DependencyInjection
                     host.Password(options.Password);
                 });
 
-                cfg.UseRawJsonSerializer(RawSerializerOptions.AnyMessageType, isDefault: true);
+                cfg.ReceiveEndpoint(options.AdSummaryQueue, endpoint =>
+                {
+                    endpoint.ConfigureConsumeTopology = false;
+                    endpoint.PublishFaults = false;
+                    endpoint.UseMessageRetry(retry => retry.Interval(5, TimeSpan.FromSeconds(2)));
+                    endpoint.ConfigureConsumer<AdSummaryChangedHandler>(context);
+                });
+
                 cfg.ReceiveEndpoint(options.RegistrationQueue, endpoint =>
                 {
                     endpoint.ConfigureConsumeTopology = false;
+                    endpoint.UseRawJsonSerializer(RawSerializerOptions.AnyMessageType, isDefault: true);
                     endpoint.PrefetchCount = 1;
                     endpoint.PublishFaults = false;
 
