@@ -46,6 +46,7 @@ public class MergePatchAd : ICarterModule
             .RequireAuthorization()
             .Accepts<AdNoCarDto>("application/merge-patch+json")
             .WithName("MergePatchAd")
+            .ProducesProblem(StatusCodes.Status400BadRequest)
             .Produces(StatusCodes.Status401Unauthorized)
             .Produces(StatusCodes.Status200OK)
             .WithTags("Ads")
@@ -55,7 +56,7 @@ public class MergePatchAd : ICarterModule
                 Description = "Applies a JSON Merge Patch (RFC 7396) to the advertisement details. " +
                               "Content-Type must be 'application/merge-patch+json'. " +
                               "Only the ad owner can perform this action. " +
-                              "Set seller.displayName and seller.phone.number to edit the ad contact. " +
+                              "Set seller.displayName (1–50 nonblank characters) and seller.phone.number (E.164) together or separately before submission. " +
                               "Use null to clear a contact field on a draft.",
             });
 }

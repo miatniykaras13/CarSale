@@ -29,14 +29,7 @@ public class CreateAdCommandHandler(
         if (userDraft is not null)
             return Result.Success<CreateAdResponse, List<Error>>(new CreateAdResponse(userDraft.Id, AdExisted: true));
 
-        var phoneNumberResult = PhoneNumber.Of(command.PhoneNumber);
-
-        if (phoneNumberResult.IsFailure) return Result.Failure<CreateAdResponse, List<Error>>(phoneNumberResult.Error);
-
-        var sellerContactResult = SellerContact.Of(
-            userId,
-            command.DisplayName,
-            phoneNumberResult.Value);
+        var sellerContactResult = SellerContact.Of(userId, null, null);
 
         if (sellerContactResult.IsFailure)
             return Result.Failure<CreateAdResponse, List<Error>>(sellerContactResult.Error);

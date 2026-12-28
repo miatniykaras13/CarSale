@@ -6,7 +6,7 @@ namespace AdService.Domain.ValueObjects;
 
 public record PhoneNumber
 {
-    private static readonly Regex _phoneRegex = new(@"^\+[1-9]\d{5,14}", RegexOptions.Compiled);
+    private static readonly Regex _phoneRegex = new(@"\A\+[1-9][0-9]{5,14}\z", RegexOptions.Compiled);
 
     public string E164 { get; private set; } = "+000000000000";
 
@@ -20,12 +20,14 @@ public record PhoneNumber
         E164 = e164;
     }
 
+    public bool IsValid() => _phoneRegex.IsMatch(E164);
+
     public static Result<PhoneNumber, Error> Of(string e164)
     {
         if (!_phoneRegex.IsMatch(e164))
         {
-            return Result.Failure<PhoneNumber, Error>(Error.Domain(
-                "phone_number.is_conflict",
+            return Result.Failure<PhoneNumber, Error>(Error.Validation(
+                "phone_number",
                 "Phone number doesn't match the pattern."));
         }
 

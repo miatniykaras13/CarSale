@@ -17,18 +17,14 @@ namespace AdService.Tests.Integration;
 public class CreateAdTests(AdsApi fixture) : IClassFixture<AdsApi>
 {
     [PostgresTheory]
-    [InlineData(1, "+375291234567")]
-    [InlineData(50, "+123456789012345")]
-    public async Task CreatesDraftWithSubmittedContactsAndJwtOwner(int nameLength, string phoneNumber)
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task CreatesDraftWithJwtOwnerAndNoContacts(bool spoof)
     {
         var owner = Guid.NewGuid();
-        var otherUser = Guid.NewGuid();
-        var displayName = new string('A', nameLength);
-
-        using var request = new HttpRequestMessage(HttpMethod.Post, "/ads")
-        {
-            Content = JsonContent.Create(new { displayName, phoneNumber, sellerId = otherUser, userId = otherUser }),
-        };
+        using var request = new HttpRequestMessage(HttpMethod.Post, "/ads");
+        if (spoof)
+            request.Content = JsonContent.Create(new { sellerId = Guid.NewGuid(), displayName = "Injected", phoneNumber = "+375291234567" });
         fixture.Authorize(request, owner);
         using var response = await fixture.Client.SendAsync(request);
         var created = await ReadCreationResponse(response, HttpStatusCode.Created);
@@ -37,45 +33,56 @@ public class CreateAdTests(AdsApi fixture) : IClassFixture<AdsApi>
         response.Headers.Location!.AbsolutePath.Should().Be($"/ads/{created.AdId}");
         var details = await GetDetails(created.AdId, owner);
         details.AdStatus.Should().Be("DRAFT");
-        details.Seller.Should().Be(new SellerContactDto(owner, displayName, new PhoneNumberDto(phoneNumber)));
-        var page = await fixture.GetPageAsync($"sellerId={otherUser}", otherUser);
-        page.Items.Should().BeEmpty();
+        details.Seller.Should().Be(new SellerContactDto(owner, null, null));
+        await using var db = fixture.CreateContext();
+        var ad = await db.Ads.SingleAsync(x => x.Id == created.AdId);
+        ad.CreatedBy.Should().Be("system");
+        ad.Seller.SellerId.Should().Be(owner);
+        ad.Seller.DisplayName.Should().BeNull();
+        ad.Seller.PhoneNumber.Should().BeNull();
     }
 
     [PostgresTheory]
-    [InlineData(null)]
-    [InlineData("null")]
-    [InlineData("{}")]
-    [InlineData("""{"phoneNumber":"+375291234567"}""")]
-    [InlineData("""{"displayName":"Seller"}""")]
-    [InlineData("""{"displayName":null,"phoneNumber":"+375291234567"}""")]
-    [InlineData("""{"displayName":"","phoneNumber":"+375291234567"}""")]
-    [InlineData("""{"displayName":"   ","phoneNumber":"+375291234567"}""")]
-    [InlineData("""{"displayName":"Sell\u0000er","phoneNumber":"+375291234567"}""")]
-    [InlineData("""{"displayName":"123456789012345678901234567890123456789012345678901","phoneNumber":"+375291234567"}""")]
-    [InlineData("""{"displayName":42,"phoneNumber":"+375291234567"}""")]
-    [InlineData("""{"displayName":"Seller","phoneNumber":375291234567}""")]
-    [InlineData("""{"displayName":"Seller","phoneNumber":null}""")]
-    [InlineData("""{"displayName":"Seller","phoneNumber":" "}""")]
-    [InlineData("""{"displayName":"Seller","phoneNumber":"375291234567"}""")]
-    [InlineData("""{"displayName":"Seller","phoneNumber":"+0123456789"}""")]
-    [InlineData("""{"displayName":"Seller","phoneNumber":"+12345"}""")]
-    [InlineData("""{"displayName":"Seller","phoneNumber":"+1234567890123456"}""")]
-    [InlineData("""{"displayName":"Seller","phoneNumber":"+375291234567x"}""")]
-    [InlineData("""{"displayName":"Seller","phoneNumber":"+375291234567\n"}""")]
-    [InlineData("""{"displayName":"Seller","phoneNumber":"+1٢345678"}""")]
-    public async Task InvalidContactInputReturnsBadRequestWithoutSaving(string? json)
+    [InlineData(1, "+375291234567")]
+    [InlineData(50, "+123456789012345")]
+    public async Task CanPatchContactsIndependentlyBeforeChoosingACar(int length, string number)
     {
-        using var request = new HttpRequestMessage(HttpMethod.Post, "/ads");
-        if (json is not null)
-            request.Content = new StringContent(json, Encoding.UTF8, "application/json");
-        fixture.Authorize(request, Guid.NewGuid());
+        var owner = Guid.NewGuid();
+        var draft = await CreateDraft(owner);
+        var displayName = new string('A', length);
+        using var name = await Patch(draft.AdId, owner, new { seller = new { displayName } });
+        name.StatusCode.Should().Be(HttpStatusCode.OK);
+        (await GetDetails(draft.AdId, owner)).Seller.Should().Be(new SellerContactDto(owner, displayName, null));
 
-        var before = await CountAds();
-        using var response = await fixture.Client.SendAsync(request);
+        using var phone = await Patch(draft.AdId, owner, new { seller = new { phone = new { number } } });
+        phone.StatusCode.Should().Be(HttpStatusCode.OK);
+        (await GetDetails(draft.AdId, owner)).Seller.Should().Be(new SellerContactDto(owner, displayName, new PhoneNumberDto(number)));
 
+        using var title = await Patch(draft.AdId, owner, new { title = "A valid title" });
+        title.StatusCode.Should().Be(HttpStatusCode.Conflict);
+    }
+
+    [PostgresTheory]
+    [InlineData("", "+375291234567")]
+    [InlineData("  ", "+375291234567")]
+    [InlineData("Sell\0er", "+375291234567")]
+    [InlineData("123456789012345678901234567890123456789012345678901", "+375291234567")]
+    [InlineData("Seller", "375291234567")]
+    [InlineData("Seller", "+0123456789")]
+    [InlineData("Seller", "+12345")]
+    [InlineData("Seller", "+1234567890123456")]
+    [InlineData("Seller", "+375291234567x")]
+    [InlineData("Seller", "+375291234567\n")]
+    [InlineData("Seller", "+1٢345678")]
+    [InlineData(42, "+375291234567")]
+    [InlineData("Seller", 12345678)]
+    public async Task InvalidContactInputReturnsBadRequestWithoutSaving(object displayName, object number)
+    {
+        var owner = Guid.NewGuid();
+        var draft = await CreateDraft(owner);
+        using var response = await Patch(draft.AdId, owner, new { seller = new { displayName, phone = new { number } } });
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        (await CountAds()).Should().Be(before);
+        (await GetDetails(draft.AdId, owner)).Seller.Should().Be(new SellerContactDto(owner, null, null));
     }
 
     [PostgresTheory]
@@ -83,10 +90,7 @@ public class CreateAdTests(AdsApi fixture) : IClassFixture<AdsApi>
     [InlineData("invalid-token")]
     public async Task MissingOrInvalidAuthenticationReturnsUnauthorizedWithoutSaving(string? token)
     {
-        using var request = new HttpRequestMessage(HttpMethod.Post, "/ads")
-        {
-            Content = JsonContent.Create(new { displayName = "Seller", phoneNumber = "+375291234567" }),
-        };
+        using var request = new HttpRequestMessage(HttpMethod.Post, "/ads");
         if (token is not null)
             request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
 
@@ -103,10 +107,7 @@ public class CreateAdTests(AdsApi fixture) : IClassFixture<AdsApi>
         var owner = Guid.NewGuid();
         var first = await CreateDraft(owner, "First", "+375291234567");
 
-        using var invalidReuse = await SendCreation(owner, " ", "+375251234567");
-        invalidReuse.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-
-        using var retry = await SendCreation(owner, "Different", "+375251234567");
+        using var retry = await SendCreation(owner);
         var reused = await ReadCreationResponse(retry, HttpStatusCode.OK);
         reused.Should().Be(new CreateAdResponse(first.AdId, AdExisted: true));
         (await GetDetails(first.AdId, owner)).Seller.Should()
@@ -117,7 +118,7 @@ public class CreateAdTests(AdsApi fixture) : IClassFixture<AdsApi>
         await PauseForNextDraft(second.AdId);
         await CreateDraft(owner, "Third", "+375441234567");
 
-        using var atLimit = await SendCreation(owner, "Fourth", "+375291234567");
+        using var atLimit = await SendCreation(owner);
         atLimit.StatusCode.Should().Be(HttpStatusCode.Conflict);
         var page = await fixture.GetPageAsync($"sellerId={owner}", owner);
         page.Items.Should().HaveCount(3);
@@ -171,31 +172,11 @@ public class CreateAdTests(AdsApi fixture) : IClassFixture<AdsApi>
     }
 
     [PostgresFact]
-    public async Task SwaggerDocumentsRequiredTopLevelContactsAndExample()
+    public async Task SwaggerDocumentsBodylessCreation()
     {
         using var document = await fixture.Client.GetFromJsonAsync<JsonDocument>("/swagger/v1/swagger.json");
-        var root = document!.RootElement;
-        var operation = root.GetProperty("paths").GetProperty("/ads").GetProperty("post");
-        var requestBody = operation.GetProperty("requestBody");
-        requestBody.GetProperty("required").GetBoolean().Should().BeTrue();
-        var json = requestBody.GetProperty("content").GetProperty("application/json");
-        var schemaName = json.GetProperty("schema").GetProperty("$ref").GetString()!.Split('/').Last();
-        var schema = root.GetProperty("components").GetProperty("schemas").GetProperty(schemaName);
-        schema.GetProperty("required").EnumerateArray().Select(property => property.GetString())
-            .Should().BeEquivalentTo(["displayName", "phoneNumber"]);
-
-        var properties = schema.GetProperty("properties");
-        properties.EnumerateObject().Select(property => property.Name)
-            .Should().BeEquivalentTo(["displayName", "phoneNumber"]);
-        var displayName = properties.GetProperty("displayName");
-        displayName.GetProperty("type").GetString().Should().Be("string");
-        displayName.GetProperty("minLength").GetInt32().Should().Be(1);
-        displayName.GetProperty("maxLength").GetInt32().Should().Be(50);
-        var phoneNumber = properties.GetProperty("phoneNumber");
-        phoneNumber.GetProperty("type").GetString().Should().Be("string");
-        phoneNumber.GetProperty("pattern").GetString().Should().NotBeNullOrEmpty();
-        json.GetProperty("example").GetProperty("displayName").GetString().Should().NotBeNullOrWhiteSpace();
-        json.GetProperty("example").GetProperty("phoneNumber").GetString().Should().Be("+375291234567");
+        var operation = document!.RootElement.GetProperty("paths").GetProperty("/ads").GetProperty("post");
+        operation.TryGetProperty("requestBody", out _).Should().BeFalse();
     }
 
     private static async Task<CreateAdResponse> ReadCreationResponse(HttpResponseMessage response, HttpStatusCode status)
@@ -210,18 +191,21 @@ public class CreateAdTests(AdsApi fixture) : IClassFixture<AdsApi>
         return await db.Ads.CountAsync();
     }
 
-    private async Task<CreateAdResponse> CreateDraft(Guid owner, string displayName, string phoneNumber)
+    private async Task<CreateAdResponse> CreateDraft(Guid owner, string? displayName = null, string? number = null)
     {
-        using var response = await SendCreation(owner, displayName, phoneNumber);
-        return await ReadCreationResponse(response, HttpStatusCode.Created);
+        using var response = await SendCreation(owner);
+        var created = await ReadCreationResponse(response, HttpStatusCode.Created);
+        if (displayName is not null)
+        {
+            using var patch = await Patch(created.AdId, owner, new { seller = new { displayName, phone = new { number } } });
+            patch.StatusCode.Should().Be(HttpStatusCode.OK);
+        }
+        return created;
     }
 
-    private async Task<HttpResponseMessage> SendCreation(Guid owner, string displayName, string phoneNumber)
+    private async Task<HttpResponseMessage> SendCreation(Guid owner)
     {
-        using var request = new HttpRequestMessage(HttpMethod.Post, "/ads")
-        {
-            Content = JsonContent.Create(new { displayName, phoneNumber }),
-        };
+        using var request = new HttpRequestMessage(HttpMethod.Post, "/ads");
         fixture.Authorize(request, owner);
         return await fixture.Client.SendAsync(request);
     }
@@ -242,12 +226,15 @@ public class CreateAdTests(AdsApi fixture) : IClassFixture<AdsApi>
             .ExecuteUpdateAsync(setters => setters.SetProperty(ad => ad.Status, AdStatus.PAUSED));
     }
 
-    private async Task<HttpResponseMessage> EditContacts(Guid adId, Guid caller)
+    private Task<HttpResponseMessage> EditContacts(Guid adId, Guid caller) =>
+        Patch(adId, caller, new { seller = new { displayName = "Edited", phone = new { number = "+375251234567" } } });
+
+    private async Task<HttpResponseMessage> Patch(Guid adId, Guid caller, object body)
     {
         using var request = new HttpRequestMessage(HttpMethod.Patch, $"/ads/{adId}")
         {
             Content = new StringContent(
-                """{"seller":{"displayName":"Edited","phone":{"number":"+375251234567"}}}""",
+                JsonSerializer.Serialize(body),
                 Encoding.UTF8,
                 "application/merge-patch+json"),
         };

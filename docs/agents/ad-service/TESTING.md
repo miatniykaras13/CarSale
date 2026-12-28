@@ -32,5 +32,5 @@ The [.NET CI workflow](../../../.github/workflows/dotnet.yml) builds `AdService.
 ## Exercise publication on the local stack
 
 1. Open the [shared Swagger UI](../../../README.md#api-requests-and-swagger), select Ad Service, and sign in as a seller and follow the [publication walkthrough](../../../README.md#example-publishing-a-volkswagen-passat-ad) to select a vehicle, enter the required details, and upload a photo for a seller-owned draft.
-2. As the owner, call `POST /api/ads/{adId}/submit` and expect `200`. Attempt `POST /api/ads/{adId}/publish` with the same seller account without moderator or admin privileges and expect `403`.
+2. Clear the phone via `PATCH /api/ads/{adId}` with `{"seller":{"phone":null}}`. As the owner, call `POST /api/ads/{adId}/submit` and expect `409`. Restore the phone via merge patch and repeat submission. Expect `200`. Attempt `POST /api/ads/{adId}/publish` with the same seller account without moderator or admin privileges and expect `403`.
 3. Sign in as a moderator and publish the ad. Expect `200`. As an anonymous caller, fetch the ad and its images. The ad is `PUBLISHED`, and the image links resolve to the uploaded photo or its thumbnails.

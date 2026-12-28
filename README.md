@@ -90,7 +90,7 @@ flowchart LR
 
 | Step                | Request                                        | Result                                                                                                                          |
 | ------------------- | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| Create a draft      | `POST /ads`                                    | Ad Service takes the owner ID from the JWT and records the submitted contact details on the new draft.                          |
+| Create a draft      | `POST /ads`                                    | Ad Service records the owner ID from the JWT and leaves the name and phone empty.                          |
 | Select the vehicle  | `PATCH /ads/{adId}/car`                        | Ad Service checks the selected specifications and stores a vehicle snapshot.                                                    |
 | Add ad details      | `PATCH /ads/{adId}`                            | The seller sets a title, price, city, and region.                                                                               |
 | Upload a photo      | `POST /ads/{adId}/images`                      | The seller sends `multipart/form-data` with a `file` field. File Management stores the original and generates three thumbnails. |
@@ -104,15 +104,25 @@ Create the draft through the gateway over HTTPS with the seller's access token.
 POST /api/ads HTTP/1.1
 Host: localhost:6064
 Authorization: Bearer <access_token>
-Content-Type: application/json
-
-{
-  "displayName": "Ivan",
-  "phoneNumber": "+375291234567"
-}
 ```
 
-Both top-level strings are required. Send a name of 1–50 characters with at least one non-whitespace character and no null characters. Send the phone in E.164 format with a leading `+` and 6–15 ASCII digits, starting with 1–9. Invalid contact input returns `400`. A new draft returns `201` with its ID and a `Location` header. Below the three-ad limit, an existing draft returns `200` with its original ID and keeps its contacts. At the limit, creation returns `409`.
+Send no request body. A new draft returns `201` with its ID and a `Location` header. Below the three-ad limit, an existing draft returns `200` with its original ID and keeps its contacts. At the limit, creation returns `409`.
+
+Fill in the ad's contact details together or separately. Only the owner can edit them. A name must contain 1–50 characters, including at least one non-whitespace character and no null characters. Send the phone in E.164 format with a leading `+` and 6–15 ASCII digits, starting with 1–9. Invalid values return `400`. Submission for moderation requires both fields.
+
+```http
+PATCH /api/ads/{adId} HTTP/1.1
+Host: localhost:6064
+Authorization: Bearer <access_token>
+Content-Type: application/merge-patch+json
+
+{
+  "seller": {
+    "displayName": "Ivan",
+    "phone": { "number": "+375291234567" }
+  }
+}
+```
 
 Use the returned draft ID in the following request. It selects the seeded Volkswagen Passat B5 restyling configuration and sets the year to 2004. [Seeded vehicles](src/Services/AutoCatalog/AutoCatalog.Infrastructure/Seeding/InitialData/Cars.cs) · [Seeded generations](src/Services/AutoCatalog/AutoCatalog.Infrastructure/Seeding/InitialData/Generations.cs)
 
