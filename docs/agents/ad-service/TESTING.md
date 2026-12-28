@@ -7,6 +7,7 @@ Run commands from the repository root with the .NET 9 SDK. Use the [root README]
 | If you change… | Start with |
 | --- | --- |
 | Ad states, moderation, or aggregate validation | Run the [aggregate tests](../../../src/Services/AdService/AdService.Tests/Unit/AdTests.cs). Check both the expected state and relevant domain events. |
+| Draft creation, seller contacts, or ownership | Run the [draft creation tests](../../../src/Services/AdService/AdService.Tests/Integration/CreateAdTests.cs) with a PostgreSQL connection. The test host uses signed JWTs and starts without Profile Service. |
 | Listing filters, visibility, paging, or image enrichment | Run the [PostgreSQL pagination tests](../../../src/Services/AdService/AdService.Tests/Integration/AdsPaginationTests.cs). These exercise `GET /ads` with real PostgreSQL and a test file-storage implementation. |
 | Car option pagination | On a local stack, check that `GET /api/car-options` accepts `pageSize=0` and `100` and returns `400` for `pageSize=101`. |
 | HTTP authorization, real image uploads, or publication across services | Use the manual workflow below with the local stack and separate seller and moderator accounts. |
@@ -19,10 +20,11 @@ For aggregate changes, run the unit tests without external services.
 dotnet test ./src/Services/AdService/AdService.Tests/AdService.Tests.csproj --filter FullyQualifiedName~AdTests
 ```
 
-For listing changes, set `AD_SERVICE_TEST_POSTGRES` to a local test PostgreSQL connection string in the shell that runs the tests. The user must be able to create databases because the fixture creates and removes a temporary database per test class. An unset variable makes xUnit skip these tests.
+For listing or draft creation changes, set `AD_SERVICE_TEST_POSTGRES` to a local test PostgreSQL connection string in the shell that runs the tests. The user must be able to create databases because the fixture creates and removes a temporary database per test class. An unset variable makes xUnit skip these tests.
 
 ```sh
 dotnet test ./src/Services/AdService/AdService.Tests/AdService.Tests.csproj --filter FullyQualifiedName~AdsPaginationTests
+dotnet test ./src/Services/AdService/AdService.Tests/AdService.Tests.csproj --filter FullyQualifiedName~CreateAdTests
 ```
 
 The [.NET CI workflow](../../../.github/workflows/dotnet.yml) builds `AdService.Web` and runs the full test project with PostgreSQL configured. To match the CI test selection locally, keep `AD_SERVICE_TEST_POSTGRES` set and run the test command without a filter.

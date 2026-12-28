@@ -1,27 +1,42 @@
 using System.Collections.Concurrent;
 using System.Data.Common;
 using System.Net;
+using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Security.Claims;
+using System.Security.Cryptography;
 using AdService.Application;
 using AdService.Application.Abstractions.Data;
 using AdService.Application.Abstractions.FileStorage;
+using AdService.Application.Abstractions.Helpers;
 using AdService.Contracts.Ads.ListItems;
 using AdService.Contracts.Files;
 using AdService.Domain.Aggregates;
 using AdService.Domain.Enums;
 using AdService.Domain.ValueObjects;
+using AdService.Infrastructure.Core.Helpers;
 using AdService.Infrastructure.Postgres.Data;
+using AdService.Infrastructure.Postgres.Data.Interceptors;
 using AdService.Presenters.Endpoints.Get;
+using AdService.Presenters.Endpoints.Patch;
+using AdService.Presenters.Endpoints.Post;
+using AdService.Web;
 using FluentAssertions;
+using MediatR;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Microsoft.IdentityModel.JsonWebTokens;
+using Microsoft.IdentityModel.Protocols;
+using Microsoft.IdentityModel.Protocols.OpenIdConnect;
+using Microsoft.IdentityModel.Tokens;
 using Npgsql;
 using Xunit;
+using ZiggyCreatures.Caching.Fusion;
 
 namespace AdService.Tests.Integration;
 
@@ -139,6 +154,9 @@ public class AdsPaginationTests(AdsApi fixture) : IClassFixture<AdsApi>
 public sealed class AdsApi : IAsyncLifetime
 {
     public const string ConnectionSetting = "AD_SERVICE_TEST_POSTGRES";
+    private const string Issuer = "https://identity.test";
+    private const string Audience = "ads";
+    private readonly SymmetricSecurityKey signingKey = new(RandomNumberGenerator.GetBytes(32));
     private WebApplication? app;
 
     public Guid Owner { get; } = Guid.NewGuid();
@@ -184,22 +202,40 @@ public sealed class AdsApi : IAsyncLifetime
         builder.WebHost.UseUrls("http://127.0.0.1:0");
         builder.Logging.ClearProviders();
         builder.Services.AddApplication(builder.Configuration);
-        builder.Services.AddScoped<IAppDbContext>(_ => CreateContext(Commands));
+        builder.Services.AddScoped<IAppDbContext>(services => CreateContext(
+            Commands,
+            new AuditableEntityInterceptor(),
+            new DispatchDomainEventsInterceptor(services.GetRequiredService<IMediator>())));
         builder.Services.AddSingleton<IFileStorage>(new RecordingFileStorage(ImageRequests));
+        builder.Services.AddSingleton<IMergePatchHelper, MergePatchHelper>();
+        builder.Services.AddFusionCache().AsHybridCache();
+        builder.Services.AddEndpointsApiExplorer();
+
+        builder.Configuration["Authentication:Audience"] = Audience;
+        builder.Configuration["Authentication:ValidIssuer"] = Issuer;
+        builder.Configuration["Authentication:MetadataAddress"] = $"{Issuer}/.well-known/openid-configuration";
+        builder.Configuration["Keycloak:AuthorizationUrl"] = $"{Issuer}/auth";
+        builder.Configuration["Keycloak:TokenUrl"] = $"{Issuer}/token";
+        builder.Services.AddApiAuthentication(builder.Configuration);
+        builder.Services.PostConfigure<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme, options =>
+        {
+            var configuration = new OpenIdConnectConfiguration
+            {
+                Issuer = Issuer,
+            };
+            configuration.SigningKeys.Add(signingKey);
+            options.ConfigurationManager = new StaticConfigurationManager<OpenIdConnectConfiguration>(configuration);
+        });
 
         app = builder.Build();
         app.UseDeveloperExceptionPage();
-        app.Use(async (context, next) =>
-        {
-            if (context.Request.Headers.TryGetValue("Test-User", out var user))
-            {
-                context.User = new ClaimsPrincipal(new ClaimsIdentity(
-                    [new Claim(ClaimTypes.NameIdentifier, user.ToString())], "Test"));
-            }
-
-            await next(context);
-        });
+        app.UseSwagger();
+        app.UseAuthentication();
+        app.UseAuthorization();
         new GetAds().AddRoutes(app);
+        new GetAdById().AddRoutes(app);
+        new CreateAd().AddRoutes(app);
+        new MergePatchAd().AddRoutes(app);
         await app.StartAsync();
         Client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
     }
@@ -207,8 +243,7 @@ public sealed class AdsApi : IAsyncLifetime
     public async Task<AdsPageDto> GetPageAsync(string query, Guid? userId = null)
     {
         using var request = new HttpRequestMessage(HttpMethod.Get, $"/ads?{query}");
-        if (userId.HasValue)
-            request.Headers.Add("Test-User", userId.ToString());
+        Authorize(request, userId);
 
         using var response = await Client.SendAsync(request);
         var body = await response.Content.ReadAsStringAsync();
@@ -229,13 +264,28 @@ public sealed class AdsApi : IAsyncLifetime
         }
     }
 
-    private AppDbContext CreateContext(SqlRecorder? recorder = null)
+    public void Authorize(HttpRequestMessage request, Guid? userId)
     {
-        var builder = new DbContextOptionsBuilder<AppDbContext>().UseNpgsql(ConnectionString);
-        if (recorder is not null)
-            builder.AddInterceptors(recorder);
+        if (userId is null)
+            return;
 
-        return new AppDbContext(builder.Options);
+        var token = new JsonWebTokenHandler().CreateToken(new SecurityTokenDescriptor
+        {
+            Issuer = Issuer,
+            Audience = Audience,
+            Subject = new ClaimsIdentity([new Claim(JwtRegisteredClaimNames.Sub, userId.Value.ToString())]),
+            SigningCredentials = new SigningCredentials(signingKey, SecurityAlgorithms.HmacSha256),
+        });
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+    }
+
+    public AppDbContext CreateContext(params IInterceptor[] interceptors)
+    {
+        var options = new DbContextOptionsBuilder<AppDbContext>()
+            .UseNpgsql(ConnectionString)
+            .AddInterceptors(interceptors)
+            .Options;
+        return new AppDbContext(options);
     }
 
     private void AddAd(AppDbContext db, Guid sellerId, AdStatus status, int ageOrder)
@@ -292,6 +342,15 @@ public sealed class SqlRecorder : DbCommandInterceptor
 public sealed class PostgresTheoryAttribute : TheoryAttribute
 {
     public PostgresTheoryAttribute()
+    {
+        if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable(AdsApi.ConnectionSetting)))
+            Skip = $"Set {AdsApi.ConnectionSetting} to run PostgreSQL integration tests.";
+    }
+}
+
+public sealed class PostgresFactAttribute : FactAttribute
+{
+    public PostgresFactAttribute()
     {
         if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable(AdsApi.ConnectionSetting)))
             Skip = $"Set {AdsApi.ConnectionSetting} to run PostgreSQL integration tests.";
