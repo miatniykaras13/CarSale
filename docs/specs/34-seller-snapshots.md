@@ -8,18 +8,22 @@
 
 ### Create and edit an ad on someone else's behalf (P1)
 
-**Independent check** · With Profile Service offline, sign in and call `POST /api/ads` with a contact name and phone distinct from the account holder's. Read the resulting draft as its owner.
+**Independent check** · With Profile Service offline, sign in and call `POST /api/ads` without a body. Verify the draft has an owner and empty contact fields. Then send `PATCH /api/ads/{id}` with `application/merge-patch+json` and the following body.
 
 ```json
 {
-  "displayName": "Иван",
-  "phoneNumber": "+375291234567"
+  "seller": {
+    "displayName": "Иван",
+    "phone": { "number": "+375291234567" }
+  }
 }
 ```
 
-- **Given** a valid request below the limit with no draft, **when** creation succeeds, **then** the response is `201`, the owner is the JWT subject and the ad shows the submitted contacts.
-- **Given** an existing draft below the limit, **when** the owner submits another valid request with different contacts, **then** the response is `200` with the original ID and unchanged contacts.
+- **Given** a valid request below the limit with no draft, **when** creation succeeds, **then** the response is `201`, the owner is the JWT subject and both contact fields are null.
+- **Given** an existing draft below the limit, **when** the owner submits another creation request, **then** the response is `200` with the original ID and unchanged contacts.
 - **Given** two ads under one account, **when** the owner edits one through `PATCH /ads/{id}`, **then** only that ad changes. Subsequent edits to the profile leave both ads unchanged.
+
+- **Given** an otherwise ready draft or denied ad, **when** its owner submits it with either contact missing, **then** the status stays unchanged. After the owner fills both fields, submission moves it to PENDING.
 
 ### Delete a profile permanently (P1)
 
@@ -49,8 +53,8 @@
 
 ### Functional requirements
 
-- **FR-001** · Authenticate `POST /ads`. Use the validated Keycloak subject as the only source of ownership. Preserve the three-ad limit before draft reuse. Return an existing draft without modifying it. Make no Profile Service call and remove the obsolete lookup stub, client wiring and unused lookup contracts.
-- **FR-002** · Rename `SellerSnapshot` to `SellerContact`. Keep exactly `SellerId` from the JWT, plus `DisplayName` and `PhoneNumber` from the creation request. Keep profile photos and registration dates out of ad contacts and events.
+- **FR-001** · Authenticate `POST /ads` without a request body. Use the validated Keycloak subject as the only source of ownership. Preserve the three-ad limit before draft reuse. Return an existing draft without modifying it. Make no Profile Service call and remove the obsolete lookup stub, client wiring and unused lookup contracts.
+- **FR-002** · Rename `SellerSnapshot` to `SellerContact`. Initialize only `SellerId` from the JWT. Persist `DisplayName` and `PhoneNumber` as null until supplied by the owner. Keep profile photos and registration dates out of ad contacts and events.
 - **FR-005** · Use MassTransit over RabbitMQ for ad summaries from Ad Service to Profile Service and profile deletion events from Profile Service to Ad Service. Deliver committed changes reliably across temporary broker or consumer downtime. Handle duplicates, reordering and replay without stale summaries or resurrected data. Rolled-back operations produce no effects. Document recovery for failed deliveries.
 - **FR-006** · After propagation, cached details and list responses must agree. Keep the existing public seller response fields and access checks.
 - **FR-009** · Seed matching profiles for the six demo sellers using stable account IDs. Preserve existing ad IDs, owners, contacts and statuses. Repeated seeding must preserve edits and avoid duplicates. Each service writes only its own database.
@@ -59,10 +63,11 @@
 - **FR-012** · Return all of the owner's summaries through authenticated `/profiles/me/ads`. Restrict `/profiles/{id}/ads` to public ad statuses (PUBLISHED, ARCHIVED and SOLD). Do not expose private ads or their contacts through that route.
 - **FR-013** · Rename `SellerSnapshots` to `SellerContacts` in place through a forward migration. Rename affected keys, constraints and indexes. Remove only the seller's `ImageId` and `RegistrationDate` columns. Update the EF Core mapping and current model snapshot. Preserve historical migrations, every ad ID, owner ID, contact value and ad photo.
 - **FR-014** · Apply `SellerContact` naming throughout the aggregate, factories, handlers, queries, integration contracts, both `SellerContactDto` types, `SellerContactFaker`, seeders, files, tests, OpenAPI schemas, glossary and guides. Preserve public JSON names and shapes, including `seller` in reads and edits. Keep the separate Profile Service `AdSnapshot` name.
-- **FR-015** · Require two top-level strings in the `POST /ads` JSON body. `displayName` must be nonblank and 1–50 characters long. `phoneNumber` must be a valid E.164 number. Return `400 Bad Request` for missing or invalid contact data without saving a draft. Document the required body, validation and examples in OpenAPI and the creation walkthrough. Preserve existing response shapes and owner-only contact editing through PATCH.
+- **FR-015** · Use owner-only `PATCH /ads/{id}` to set `seller.displayName` and `seller.phone.number` together or separately. Omitted fields retain their values. Drafts may have incomplete contacts. Reject supplied invalid values with `400` and no write. A complete contact requires a nonblank 1–50 character name and valid E.164 phone. Document bodyless creation and contact editing in OpenAPI and the creation guide.
 - **FR-016** · Profile deletion is the only profile change consumed by Ad Service. After a successful self-service or admin deletion, Profile Service publishes the deleted owner's Keycloak ID, even when the route takes a local profile ID. Exclude credentials and contact data. Profile edits never alter ads.
 - **FR-017** · On profile deletion, physically delete every matching ad and dependent database row, including contacts and photo references, across all statuses and expiry dates. Invalidate cached results. Prevent restoration and ensure concurrent creation leaves no surviving ad for the deleted owner. Preserve unrelated accounts and ordinary ad deletion semantics.
 - **FR-018** · Remove original ad photos and all their thumbnails through File Management's existing `DeleteFile` operation on each distinct original. Preserve files still referenced by surviving ads. Retain pending file IDs durably until cleanup succeeds, including across service outages and restarts. Replaying a completed deletion is safe. Ordinary soft deletion retains photos for restoration.
+- **FR-019** · Check contact completeness only on submission for moderation, including resubmission from DENIED. Reject incomplete contacts without changing state or emitting submission events. Preserve the existing publication, resume and published-ad editing rules.
 
 ### Key entities
 
@@ -72,21 +77,22 @@
 
 ## Success criteria
 
-- **SC-001** · Create drafts under two JWT subjects with Profile Service unavailable. Verify zero profile lookups, exact submitted contacts and JWT ownership even if the body attempts to supply a different owner. Missing or invalid authentication returns `401` with zero inserts.
+- **SC-001** · Create drafts under two JWT subjects with Profile Service unavailable. Verify zero profile lookups, null contact fields and JWT ownership even if the body attempts to supply a different owner. Missing or invalid authentication returns `401` with zero inserts.
 - **SC-004** · Verify both message directions using MassTransit and RabbitMQ. Reverse and replay summary deliveries, stop and restart the consumer, interrupt broker availability and replay a profile deletion. Verify the latest committed summaries for surviving owners and no resurrection for deleted owners.
 - **SC-007** · Run seeding twice on fresh and previously seeded databases. Each of the six demo ads resolves to one matching profile. Verify stable IDs, preserved manual edits and no duplicates or changes to unrelated accounts.
 - **SC-008** · Compare stored and returned summaries with their source ads before and after updates, including null fields, delayed deliveries and replay. Verify one row per ad, correct contacts and unchanged profile contact fields. After delivery, verify `GET /profiles/me/ads` returns all of the authenticated owner's ads and `GET /profiles/{id}/ads` returns exactly those in `PUBLISHED`, `ARCHIVED` or `SOLD` status.
 - **SC-009** · Initialize a fresh PostgreSQL database and upgrade a populated one. Both schemas contain `SellerContacts` without the two removed columns. Neither contains `SellerSnapshots` or keys, constraints or indexes bearing its name. Compare all recorded values from the upgrade scenario, then create and edit a draft. Verify public Ad Service response shapes and ad photo references in both installations.
 - **SC-010** · Check active source, filenames, EF Core model, tests, OpenAPI and documentation for obsolete seller snapshot names. Allow historical migrations and explicit rename references. Verify list, detail and merge-patch JSON contracts remain compatible.
-- **SC-011** · Verify valid E.164 numbers with 1- and 50-character names on separate new drafts. Test missing fields, blank and 51-character names and malformed phone numbers. Each invalid request must return `400` with zero inserts. Exercise valid draft reuse and limit cases. Edit one ad and then the profile. Check list, cached detail and profile summary values for both ads.
+- **SC-011** · PATCH drafts with valid E.164 numbers and 1- and 50-character names. Verify partial edits preserve omitted values. Blank and 51-character names and malformed numbers return `400` without changes. Exercise draft reuse and limit cases. Edit one ad and then the profile. Check list, cached detail and profile summary values for both ads.
 - **SC-012** · Exercise both deletion routes with distinct local and Keycloak IDs. Across fixtures covering every status, including expired and already deleted ads, verify zero matching ads and dependent rows, detail `404`, empty list results for those IDs and failed restoration. Verify other owners are unaffected.
 - **SC-013** · Race draft creation with deletion, deliver a late summary and retry deletion. Verify no remaining ads or recreated profile. Verify failed and rolled-back profile deletions leave all ads unchanged.
 - **SC-014** · For each profile deletion route, record original and thumbnail IDs for multiple photos. After cleanup, verify zero corresponding MinIO objects and SQLite rows and gRPC `NotFound` from `GetDownloadLink` for each ID. Verify a surviving ad's files remain downloadable, including a shared fixture.
 - **SC-015** · Interrupt File Management after partial cleanup, restart the consumer and replay deletion. Verify cleanup finishes for all pending files without recreating ads. Repeat ordinary soft deletion and restoration separately and confirm the photos remain accessible.
+- **SC-016** · From DRAFT and DENIED, submit otherwise valid ads with neither field, name only, phone only and both fields. Only the complete pair permits PENDING. Verify failed submissions leave the status and events unchanged and that publication and resume retain their existing rules.
 
 ## Scope
 
-- **Approved decisions** · Require seller contacts at creation. Use the JWT only for authentication and ownership. Rename the domain type and table to `SellerContact` and `SellerContacts`. Physically delete all ads and their original photos and thumbnails on profile deletion.
+- **Approved decisions** · Create drafts with the owner ID alone. Collect seller contacts through PATCH before submission for moderation. Use the JWT only for authentication and ownership. Rename the domain type and table to `SellerContact` and `SellerContacts`. Physically delete all ads and their original photos and thumbnails on profile deletion.
 
 ## References
 
