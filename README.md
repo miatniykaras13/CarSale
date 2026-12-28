@@ -60,6 +60,8 @@ flowchart LR
     Broker -->|"Deliver catalog events"| Ad
     Keycloak -->|"Publish committed registrations"| Broker
     Broker -->|"Deliver registrations"| Profile
+    Ad -->|"Send committed ad summaries"| Broker
+    Broker -->|"Deliver ad summaries"| Profile
     Ad -->|"REST · vehicle specifications"| Catalog
 
 
@@ -69,7 +71,7 @@ flowchart LR
     Profile -->|"REST · account administration"| Keycloak
 ```
 
-Ad Service stores the contact name and phone supplied by the seller. Draft creation works while Profile Service is offline. Profile Service exposes its own REST API for profile operations. [Profile API endpoints](src/Services/ProfileService/ProfileService.Presenters/Endpoints)
+Ad Service stores the contact name and phone supplied by the seller. Draft creation works while Profile Service is offline. Profile Service projects each ad into its owner’s profile by account ID. See [summary delivery and replay](docs/agents/profile-service/ARCHITECTURE.md#ad-summary-delivery). [Profile API endpoints](src/Services/ProfileService/ProfileService.Presenters/Endpoints)
 
 ### Data ownership
 
@@ -238,7 +240,7 @@ Docker Compose defines the development stack. The development override mounts lo
 
 1. Create a `.env` file in the repository root. Run `docker compose config --variables` to see the variables used by Compose.
 2. Set the PostgreSQL database names, users, and passwords. Set `AUTOCATALOG_POSTGRES_SERVER`, `ADSERVICE_POSTGRES_SERVER`, `PROFILESERVICE_POSTGRES_SERVER`, and `KEYCLOAK_POSTGRES_SERVER` to `autocatalogdb`, `adservicedb`, `profileservicedb`, and `keycloakdb` respectively.
-3. Set `RABBITMQ_DEFAULT_USER` and `RABBITMQ_DEFAULT_PASS`. Configure the same values as `RabbitMQ:Username` and `RabbitMQ:Password` for Ad Service and Auto Catalog. Set `KEYCLOAK_DEMO_PASSWORD` for the local demo accounts. Set `KEYCLOAK_ADMIN_SECRET` to the secret for the `profile-service` client in Keycloak. For File Management, set `Minio:AccessKey` and `Minio:SecretKey` to match the MinIO instance and set `Minio:UseSSL` to `false` for the local HTTP endpoint.
+3. Set `RABBITMQ_DEFAULT_USER` and `RABBITMQ_DEFAULT_PASS`. Compose passes them to Ad Service and Profile Service. Configure the same values as `RabbitMQ:Username` and `RabbitMQ:Password` for Auto Catalog. Set `KEYCLOAK_DEMO_PASSWORD` for the local demo accounts. Set `KEYCLOAK_ADMIN_SECRET` to the secret for the `profile-service` client in Keycloak. For File Management, set `Minio:AccessKey` and `Minio:SecretKey` to match the MinIO instance and set `Minio:UseSSL` to `false` for the local HTTP endpoint.
 4. Set `AUTOCATALOG_TYPESENSE_API_KEY` in `.env`. Compose passes this key to Typesense and Auto Catalog. When running Auto Catalog outside Compose, configure `Typesense:Endpoint` and `Typesense:ApiKey` for that deployment.
 5. Place `aspnetapp.pfx` under `${USERPROFILE}/.aspnet/https/` and set its password as `GATEWAY_HTTPS_CERT_PASSWORD` in `.env` and as `Kestrel:Certificates:Default:Password` in the .NET service user secrets. The Compose override mounts user secrets from `${APPDATA}/Microsoft/UserSecrets/`.
 6. Validate the configuration and start the stack.

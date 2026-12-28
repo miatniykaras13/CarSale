@@ -17,6 +17,7 @@ public sealed class RabbitMQOptionsTests
     [InlineData("Password", null)]
     [InlineData("Password", "  ")]
     [InlineData("RegistrationQueue", null)]
+    [InlineData("AdSummaryQueue", " ")]
     public void StartupRejectsInvalidBrokerSettings(string key, string? value)
     {
         var settings = new Dictionary<string, string?>

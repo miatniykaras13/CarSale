@@ -18,6 +18,25 @@ After a user completes self-registration, Keycloak publishes a registration even
 
 Profile Service retries temporary failures and sends unresolved events to an error queue for review. After fixing the cause, operators can verify the Keycloak account, replay the registration and confirm that the profile exists.
 
+## Ad summary delivery
+
+The [MassTransit consumer](../../../src/Services/ProfileService/ProfileService.Infrastructure.MessageBus/EventHandlers/AdSummaryChangedHandler.cs) receives [ad summaries](../../../src/BuildingBlocks/BuildingBlocks.Messaging/Events/AdService/AdSummaryChanged.cs) from Ad Service on `profile-ad-summaries`. It uses MassTransit envelopes. Keycloak raw JSON is confined to the registration queue.
+
+[Projection](../../../src/Services/ProfileService/ProfileService.Infrastructure.Postgres/Data/AdSnapshotProjection.cs) serializes deliveries, registration and deletion using a PostgreSQL transaction lock on the account ID. Each ad accepts only a higher revision. Legacy rows start at revision zero with null contacts. If the account has no profile, `PendingAdSnapshots` stores the newest summary per ad until registration attaches it in the same transaction as the profile insert. Deletion records the account ID in `DeletedProfiles`, discards pending summaries and prevents late deliveries from storing contacts. Summary delivery never creates a profile or modifies its contact or audit fields.
+
+### Recover and replay summaries
+
+1. On the [producer](../ad-service/ARCHITECTURE.md#ad-summaries), check `SELECT count(*) FROM "AdSummaryOutbox" WHERE "Pending";`. Restore RabbitMQ connectivity and confirm the backlog drains. A stopped consumer leaves messages queued durably. Restart Profile Service to resume.
+2. Check `profile-ad-summaries_error` if delivery still fails after retries. Restrict access to queues and pending rows because they contain contact data. Keep message bodies out of logs. Repair the underlying failure and move the original envelope back to the main queue with headers intact. Duplicate and stale revisions are ignored.
+3. For a missing profile, check `PendingAdSnapshots` by owner ID and recover registration first. Never remove a deletion marker to force replay.
+4. To rebuild from the authoritative ad, run the following parameterized statement in the Ad Service database with the affected ad ID. Verify the owner’s `GET /profiles/me/ads` after delivery. A replay increments the revision so it can also repair the current row.
+
+```sql
+UPDATE "AdSummaryOutbox"
+SET "Pending" = true, "Revision" = "Revision" + 1
+WHERE "AdId" = $1;
+```
+
 ## Follow a profile picture replacement
 
 1. [`PUT /profiles/me/picture`](../../../src/Services/ProfileService/ProfileService.Presenters/Endpoints/Put/UpdateMyProfilePicture.cs) requires authentication, reads the Keycloak account ID from the principal, and passes the multipart file stream to MediatR.

@@ -11,6 +11,7 @@ public static class ApiExtensions
         await using var serviceScope = app.Services.CreateAsyncScope();
         await using var context = serviceScope.ServiceProvider.GetRequiredService<AppDbContext>();
         await context.Database.EnsureCreatedAsync();
+        await AdSummaryOutbox.InstallAsync(context);
     }
 
     public static void UseServiceHealthChecks(this WebApplication app)

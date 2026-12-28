@@ -189,6 +189,8 @@ services:
       - ConnectionStrings__Redis=redis:6379
       - FileStorage__Endpoint=https://filemanagement.grpc:8081
       - RabbitMQ__Host=amqp://rabbitmq:5672
+      - RabbitMQ__Username=${RABBITMQ_DEFAULT_USER}
+      - RabbitMQ__Password=${RABBITMQ_DEFAULT_PASS}
       - Authentication__MetadataAddress=http://keycloak:8080/realms/carsale/.well-known/openid-configuration
       - Authentication__ValidIssuer=http://localhost:8080/realms/carsale
       - AutoCatalog__Endpoint=https://autocatalog.web:8081

@@ -3,6 +3,7 @@ using FluentAssertions;
 using ProfileService.Application.Dtos;
 using ProfileService.Application.Queries.GetMyAds;
 using ProfileService.Application.Queries.GetProfileAdsById;
+using ProfileService.Domain.ValueObjects;
 using ProfileService.Tests.Support;
 using Xunit;
 
@@ -59,6 +60,34 @@ public class GetProfileAdsQueryTests
         result.IsSuccess.Should().BeTrue();
         result.Value.Should().BeEmpty();
         context.SaveChangesCalls.Should().Be(0);
+    }
+
+    [Theory]
+    [InlineData("DRAFT", false)]
+    [InlineData("PENDING", false)]
+    [InlineData("DENIED", false)]
+    [InlineData("DELETED", false)]
+    [InlineData("PAUSED", false)]
+    [InlineData("EXPIRED", false)]
+    [InlineData("PUBLISHED", true)]
+    [InlineData("ARCHIVED", true)]
+    [InlineData("SOLD", true)]
+    public async Task OnlyPublicAdsExposeContactsToVisitors(string status, bool visible)
+    {
+        using var database = new ProfileTestDatabase();
+        var profile = TestProfiles.Create();
+        profile.ProjectAd(AdSnapshot.Of("ad", status, null, null, null, "Agent", "+123456", 1).Value);
+        await database.SeedAsync(profile);
+        await using var context = database.CreateContext();
+
+        var mine = await new GetMyAdsQueryHandler(context).Handle(new GetMyAdsQuery(profile.KeycloakId), default);
+        mine.Value.Single().DisplayName.Should().Be("Agent");
+        mine.Value.Single().PhoneNumber.Should().Be("+123456");
+
+        var visitor = await new GetProfileAdsByIdQueryHandler(context)
+            .Handle(new GetProfileAdsByIdQuery(profile.Id), default);
+        visitor.Value.Select(x => x.DisplayName).SingleOrDefault().Should().Be(visible ? "Agent" : null);
+        visitor.Value.Select(x => x.PhoneNumber).SingleOrDefault().Should().Be(visible ? "+123456" : null);
     }
 
     [Theory]

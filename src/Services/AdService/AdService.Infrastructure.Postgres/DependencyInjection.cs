@@ -27,6 +27,7 @@ public static class DependencyInjection
         });
 
         services.AddScoped<IAppDbContext, AppDbContext>();
+        services.AddScoped<AdSummaryOutbox>();
         return services;
     }
 

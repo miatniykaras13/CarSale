@@ -75,6 +75,37 @@ namespace ProfileService.Infrastructure.Postgres.Data.Migrations
                     b.ToTable("UserProfiles");
                 });
 
+            modelBuilder.Entity("ProfileService.Infrastructure.Postgres.Data.DeletedProfile", b =>
+                {
+                    b.Property<Guid>("OwnerId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.HasKey("OwnerId");
+
+                    b.ToTable("DeletedProfiles");
+                });
+
+            modelBuilder.Entity("ProfileService.Infrastructure.Postgres.Data.PendingAdSnapshot", b =>
+                {
+                    b.Property<Guid>("OwnerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("AdId")
+                        .HasColumnType("text");
+
+                    b.Property<long>("Revision")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("Snapshot")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("OwnerId", "AdId");
+
+                    b.ToTable("PendingAdSnapshots");
+                });
+
             modelBuilder.Entity("ProfileService.Domain.Aggregates.UserProfile", b =>
                 {
                     b.OwnsMany("ProfileService.Domain.ValueObjects.AdSnapshot", "Ads", b1 =>
@@ -86,6 +117,17 @@ namespace ProfileService.Infrastructure.Postgres.Data.Migrations
                             b1.Property<string>("AdId")
                                 .HasMaxLength(50)
                                 .HasColumnType("character varying(50)");
+
+                            b1.Property<string>("DisplayName")
+                                .HasMaxLength(50)
+                                .HasColumnType("character varying(50)");
+
+                            b1.Property<string>("PhoneNumber")
+                                .HasMaxLength(16)
+                                .HasColumnType("character varying(16)");
+
+                            b1.Property<long>("Revision")
+                                .HasColumnType("bigint");
 
                             b1.Property<string>("Status")
                                 .IsRequired()
@@ -111,53 +153,46 @@ namespace ProfileService.Infrastructure.Postgres.Data.Migrations
                                         .HasColumnType("character varying(50)");
 
                                     b2.Property<string>("BodyType")
-                                        .IsRequired()
-                                        .HasMaxLength(50)
-                                        .HasColumnType("character varying(50)")
+                                        .HasMaxLength(200)
+                                        .HasColumnType("character varying(200)")
                                         .HasColumnName("Car_BodyType");
 
                                     b2.Property<string>("Brand")
-                                        .IsRequired()
-                                        .HasMaxLength(100)
-                                        .HasColumnType("character varying(100)")
+                                        .HasMaxLength(200)
+                                        .HasColumnType("character varying(200)")
                                         .HasColumnName("Car_Brand");
 
                                     b2.Property<string>("DriveType")
-                                        .IsRequired()
-                                        .HasMaxLength(50)
-                                        .HasColumnType("character varying(50)")
+                                        .HasMaxLength(200)
+                                        .HasColumnType("character varying(200)")
                                         .HasColumnName("Car_DriveType");
 
-                                    b2.Property<double>("EngineVolume")
+                                    b2.Property<double?>("EngineVolume")
                                         .HasPrecision(18, 1)
                                         .HasColumnType("double precision")
                                         .HasColumnName("Car_EngineVolume");
 
                                     b2.Property<string>("FuelType")
-                                        .IsRequired()
-                                        .HasMaxLength(50)
-                                        .HasColumnType("character varying(50)")
+                                        .HasMaxLength(200)
+                                        .HasColumnType("character varying(200)")
                                         .HasColumnName("Car_FuelType");
 
                                     b2.Property<string>("Generation")
-                                        .IsRequired()
-                                        .HasMaxLength(100)
-                                        .HasColumnType("character varying(100)")
+                                        .HasMaxLength(200)
+                                        .HasColumnType("character varying(200)")
                                         .HasColumnName("Car_Generation");
 
                                     b2.Property<string>("Model")
-                                        .IsRequired()
-                                        .HasMaxLength(100)
-                                        .HasColumnType("character varying(100)")
+                                        .HasMaxLength(200)
+                                        .HasColumnType("character varying(200)")
                                         .HasColumnName("Car_Model");
 
                                     b2.Property<string>("TransmissionType")
-                                        .IsRequired()
-                                        .HasMaxLength(50)
-                                        .HasColumnType("character varying(50)")
+                                        .HasMaxLength(200)
+                                        .HasColumnType("character varying(200)")
                                         .HasColumnName("Car_TransmissionType");
 
-                                    b2.Property<int>("Year")
+                                    b2.Property<int?>("Year")
                                         .HasColumnType("integer")
                                         .HasColumnName("Car_Year");
 

@@ -179,6 +179,21 @@ public sealed class UserProfile : Aggregate<Guid>
         return Result.Success<UserProfile, Error>(this);
     }
 
+    public void ProjectAd(AdSnapshot snapshot)
+    {
+        var current = _ads.SingleOrDefault(x => x.AdId == snapshot.AdId);
+        if (current is not null)
+        {
+            if (current.Revision >= snapshot.Revision)
+                return;
+
+            _ads.Remove(current);
+        }
+
+        // Projection updates do not count as profile edits.
+        _ads.Add(snapshot);
+    }
+
     public Result<UserProfile, Error> AddAdSnapshot(AdSnapshot adSnapshot)
     {
         if (_ads.Any(a => a.AdId == adSnapshot.AdId))

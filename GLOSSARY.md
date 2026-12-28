@@ -10,7 +10,7 @@ A **Seller**'s offer to sell a specific vehicle. Also called an ad.
 
 **Ad snapshot**
 
-A summary of an **Advertisement** kept with a **User profile**. It records the ad's ID and status and may include a title, vehicle details, and price.
+A summary of an **Advertisement** kept with a **User profile**. It records the ad's ID and status and may include a title, vehicle details, price, and the ad’s own contact name and phone number.
 
 **Car configuration**
 

@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using BuildingBlocks.Messaging.Events.AdService;
 
 namespace ProfileService.Infrastructure.MessageBus.Options;
 
@@ -18,4 +19,7 @@ public sealed class RabbitMQOptions
 
     [Required]
     public required string RegistrationQueue { get; init; }
+
+    [Required]
+    public string AdSummaryQueue { get; init; } = AdSummaryChanged.Queue;
 }

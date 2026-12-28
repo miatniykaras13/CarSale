@@ -33,7 +33,9 @@ public class GetMyAdsQueryHandler(IAppDbContext dbContext)
                     ad.Car.BodyType),
                 ad.Price == null ? null : new MoneyDto(
                     ad.Price.Amount,
-                    new CurrencyDto(ad.Price.Currency.Code))))
+                    new CurrencyDto(ad.Price.Currency.Code)),
+                ad.DisplayName,
+                ad.PhoneNumber))
                 .ToList())
             .SingleOrDefaultAsync(cancellationToken);
 
