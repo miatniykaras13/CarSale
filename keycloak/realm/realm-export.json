@@ -506,6 +506,156 @@
   "webAuthnPolicyPasswordlessExtraOrigins": [],
   "users": [
     {
+      "id": "8277ffa8-2a66-2904-e932-148baf54e41f",
+      "username": "alex",
+      "enabled": true,
+      "createdTimestamp": 1772611200000,
+      "email": "alex@test.com",
+      "emailVerified": true,
+      "firstName": "Alex",
+      "lastName": "Smith",
+      "attributes": {
+        "phoneNumber": [
+          "+375291000001"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${KEYCLOAK_DEMO_PASSWORD}",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "default-roles-carsale"
+      ]
+    },
+    {
+      "id": "3fdd372f-0f16-5f85-705e-1d90df5506a4",
+      "username": "bob",
+      "enabled": true,
+      "createdTimestamp": 1772611200000,
+      "email": "bob@test.com",
+      "emailVerified": true,
+      "firstName": "Bob",
+      "lastName": "Jones",
+      "attributes": {
+        "phoneNumber": [
+          "+375291000002"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${KEYCLOAK_DEMO_PASSWORD}",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "default-roles-carsale"
+      ]
+    },
+    {
+      "id": "2d55485d-5525-3548-5545-5f607edc59ca",
+      "username": "tom",
+      "enabled": true,
+      "createdTimestamp": 1772611200000,
+      "email": "tom@test.com",
+      "emailVerified": true,
+      "firstName": "Tom",
+      "lastName": "Brown",
+      "attributes": {
+        "phoneNumber": [
+          "+375291000003"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${KEYCLOAK_DEMO_PASSWORD}",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "default-roles-carsale"
+      ]
+    },
+    {
+      "id": "3b4ad897-ed7c-1e7e-4be9-5657b4ca989d",
+      "username": "anna",
+      "enabled": true,
+      "createdTimestamp": 1772611200000,
+      "email": "anna@test.com",
+      "emailVerified": true,
+      "firstName": "Anna",
+      "lastName": "White",
+      "attributes": {
+        "phoneNumber": [
+          "+375291000004"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${KEYCLOAK_DEMO_PASSWORD}",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "default-roles-carsale"
+      ]
+    },
+    {
+      "id": "d20eaf77-8c72-e70e-54e9-33388cc5b8e1",
+      "username": "kate",
+      "enabled": true,
+      "createdTimestamp": 1772611200000,
+      "email": "kate@test.com",
+      "emailVerified": true,
+      "firstName": "Kate",
+      "lastName": "Green",
+      "attributes": {
+        "phoneNumber": [
+          "+375291000005"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${KEYCLOAK_DEMO_PASSWORD}",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "default-roles-carsale"
+      ]
+    },
+    {
+      "id": "1fc85224-4630-24ac-3ba9-8eaeb74f07ee",
+      "username": "max",
+      "enabled": true,
+      "createdTimestamp": 1772611200000,
+      "email": "max@test.com",
+      "emailVerified": true,
+      "firstName": "Max",
+      "lastName": "Harris",
+      "attributes": {
+        "phoneNumber": [
+          "+375291000006"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${KEYCLOAK_DEMO_PASSWORD}",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "default-roles-carsale"
+      ]
+    },
+    {
       "id": "b715afc6-a42e-4e90-91f8-8e735d735ef9",
       "username": "vlad",
       "enabled": true,
@@ -520,7 +670,7 @@
       "credentials": [
         {
           "type": "password",
-          "value": "1111",
+          "value": "${KEYCLOAK_DEMO_PASSWORD}",
           "temporary": false
         }
       ],
