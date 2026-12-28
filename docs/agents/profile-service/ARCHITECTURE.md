@@ -6,6 +6,10 @@ Profile Service follows Clean Architecture. `ProfileService.Application` places 
 
 [`ProfileService.Web/Program.cs`](../../../src/Services/ProfileService/ProfileService.Web/Program.cs) starts the host and maps Carter routes. Carter modules live in [Presenters](../../../src/Services/ProfileService/ProfileService.Presenters/Endpoints). The application layer coordinates the aggregate and its persistence, identity, and file storage interfaces. Public response DTOs live in [`ProfileService.Application/Dtos`](../../../src/Services/ProfileService/ProfileService.Application/Dtos).
 
+## Demo profiles
+
+The [demo sellers](../../../src/BuildingBlocks/BuildingBlocks/Seeding/DemoSeller.cs) match the seven users in the [Keycloak realm](../../../keycloak/realm/realm-export.json) by account ID. Profile Service seeds only an empty profile table. Each profile gets a separate local ID. See [demo sign-in](../../../README.md#demo-accounts) for the verification steps.
+
 ## Registration delivery
 
 After a user completes self-registration, Keycloak publishes a registration event to RabbitMQ. Profile Service consumes the [registration event](../../../src/BuildingBlocks/BuildingBlocks.Messaging/Events/ProfileService/RegistrationEvent.cs) through [MassTransit](../../../src/Services/ProfileService/ProfileService.Infrastructure.MessageBus/EventHandlers/RegistrationEventHandler.cs) and creates a profile only if the account has none. Repeat deliveries leave existing profiles unchanged.

@@ -1,3 +1,4 @@
+using BuildingBlocks.Seeding;
 using Microsoft.EntityFrameworkCore;
 using ProfileService.Domain.Aggregates;
 using ProfileService.Domain.ValueObjects;
@@ -6,51 +7,41 @@ namespace ProfileService.Infrastructure.Postgres.Extensions;
 
 public static class DbContextExtensions
 {
-    private const string VLAD_USERNAME = "vlad";
-
-    private static readonly Guid _vladKeycloakId = Guid.Parse("b715afc6-a42e-4e90-91f8-8e735d735ef9");
-
     public static void SeedDatabase(this DbContextOptionsBuilder optionsBuilder)
     {
         optionsBuilder
             .UseSeeding((context, _) =>
             {
                 var profiles = context.Set<UserProfile>();
-
-                if (profiles.Any(profile => profile.Username == VLAD_USERNAME || profile.KeycloakId == _vladKeycloakId))
+                if (profiles.Any())
                     return;
 
-                profiles.Add(CreateVladProfile());
+                profiles.AddRange(DemoSeller.All.Select(CreateProfile));
                 context.SaveChanges();
             })
             .UseAsyncSeeding(async (context, _, cancellationToken) =>
             {
                 var profiles = context.Set<UserProfile>();
-
-                if (await profiles.AnyAsync(
-                        profile => profile.Username == VLAD_USERNAME || profile.KeycloakId == _vladKeycloakId,
-                        cancellationToken))
+                if (await profiles.AnyAsync(cancellationToken))
                     return;
 
-                profiles.Add(CreateVladProfile());
+                profiles.AddRange(DemoSeller.All.Select(CreateProfile));
                 await context.SaveChangesAsync(cancellationToken);
             });
     }
 
-    private static UserProfile CreateVladProfile()
+    private static UserProfile CreateProfile(DemoSeller seller)
     {
         var profile = UserProfile.Create(
-            _vladKeycloakId,
-            Email.Of("vlad@test.com").Value,
-            VLAD_USERNAME,
-            "vlad",
-            "vlad",
-            PhoneNumber.Of("+375291234567").Value).Value;
+            seller.KeycloakId,
+            Email.Of(seller.Email).Value,
+            seller.Username,
+            seller.FirstName,
+            seller.LastName,
+            PhoneNumber.Of(seller.Phone).Value).Value;
 
         profile.CreatedAt = DateTimeOffset.FromUnixTimeMilliseconds(1772611200000).UtcDateTime;
         profile.UpdatedAt = profile.CreatedAt;
-        profile.UpdatedBy = VLAD_USERNAME;
-
         return profile;
     }
 }

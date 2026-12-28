@@ -238,7 +238,7 @@ Docker Compose defines the development stack. The development override mounts lo
 
 1. Create a `.env` file in the repository root. Run `docker compose config --variables` to see the variables used by Compose.
 2. Set the PostgreSQL database names, users, and passwords. Set `AUTOCATALOG_POSTGRES_SERVER`, `ADSERVICE_POSTGRES_SERVER`, `PROFILESERVICE_POSTGRES_SERVER`, and `KEYCLOAK_POSTGRES_SERVER` to `autocatalogdb`, `adservicedb`, `profileservicedb`, and `keycloakdb` respectively.
-3. Set `RABBITMQ_DEFAULT_USER` and `RABBITMQ_DEFAULT_PASS`. Configure the same values as `RabbitMQ:Username` and `RabbitMQ:Password` for Ad Service and Auto Catalog. Set `KEYCLOAK_ADMIN_SECRET` to the secret for the `profile-service` client in Keycloak. For File Management, set `Minio:AccessKey` and `Minio:SecretKey` to match the MinIO instance and set `Minio:UseSSL` to `false` for the local HTTP endpoint.
+3. Set `RABBITMQ_DEFAULT_USER` and `RABBITMQ_DEFAULT_PASS`. Configure the same values as `RabbitMQ:Username` and `RabbitMQ:Password` for Ad Service and Auto Catalog. Set `KEYCLOAK_DEMO_PASSWORD` for the local demo accounts. Set `KEYCLOAK_ADMIN_SECRET` to the secret for the `profile-service` client in Keycloak. For File Management, set `Minio:AccessKey` and `Minio:SecretKey` to match the MinIO instance and set `Minio:UseSSL` to `false` for the local HTTP endpoint.
 4. Set `AUTOCATALOG_TYPESENSE_API_KEY` in `.env`. Compose passes this key to Typesense and Auto Catalog. When running Auto Catalog outside Compose, configure `Typesense:Endpoint` and `Typesense:ApiKey` for that deployment.
 5. Place `aspnetapp.pfx` under `${USERPROFILE}/.aspnet/https/` and set its password as `GATEWAY_HTTPS_CERT_PASSWORD` in `.env` and as `Kestrel:Certificates:Default:Password` in the .NET service user secrets. The Compose override mounts user secrets from `${APPDATA}/Microsoft/UserSecrets/`.
 6. Validate the configuration and start the stack.
@@ -265,6 +265,16 @@ Compose waits for Typesense to pass its `/health` check before starting Auto Cat
 On a fresh Keycloak database, Compose imports the `carsale` realm with the registration listener and a required phone field. The Keycloak image builds the Java provider with Maven. Compose passes the same RabbitMQ credentials to the listener and Profile Service. Existing realms skip import and need separate migration. Keep existing volumes intact when testing against a fresh database.
 
 Open [Swagger](https://localhost:6064/docs), select **Authorize**, then **Register**. Enter a phone number such as `+375291234567`. After registration, call `GET /api/profiles/me`. Profile Service creates the profile asynchronously, so a brief `404` is possible. If RabbitMQ never accepts the event, sign-in still works but the profile may remain missing. See [delivery, inspection and replay](docs/agents/profile-service/ARCHITECTURE.md#registration-delivery).
+
+### Demo accounts
+
+Use fresh Keycloak, Profile Service and Ad Service databases together. An existing realm skips import. Profile Service skips seeding if any profile exists, and Ad Service does the same if any ad exists. Restarting preserves edits and does not fill gaps. Use separate development volumes to keep existing data.
+
+Sign in through Swagger as `alex`, `bob`, `tom`, `anna`, `kate`, `max` or `vlad`. Use the `KEYCLOAK_DEMO_PASSWORD` set in your local `.env` before the first import. Only `vlad` has the additional ad and catalog administrator roles. Keep the [realm users](keycloak/realm/realm-export.json) in sync with [DemoSeller](src/BuildingBlocks/BuildingBlocks/Seeding/DemoSeller.cs).
+
+1. Call `GET /api/profiles/me`. Check the username, email and phone against the imported account.
+2. Call `POST /api/ads` without a body. Expect `200` with the existing draft ID. Use that ID to edit the contact via `PATCH /api/ads/{adId}`.
+3. Repeat for each user in a separate sign-in session. Each should receive a different draft ID. Restart both services and verify that the IDs and edits are unchanged.
 
 ### API requests and Swagger
 
