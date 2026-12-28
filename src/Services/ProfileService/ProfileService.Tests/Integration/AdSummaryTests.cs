@@ -1,8 +1,13 @@
-﻿using AdService.Domain.Aggregates;
+﻿using AdService.Application.Abstractions.FileStorage;
+using AdService.Application.Queries;
+using AdService.Application.Queries.GetAdById;
+using AdService.Application.Queries.GetAds;
+using AdService.Domain.Aggregates;
 using AdService.Domain.ValueObjects;
 using AdService.Infrastructure.MessageBus;
 using AdService.Infrastructure.Postgres.Data;
 using AdService.Infrastructure.Postgres.Data.Interceptors;
+using BuildingBlocks.Application.Paging;
 using FluentAssertions;
 using MassTransit;
 using Microsoft.EntityFrameworkCore;
@@ -17,6 +22,7 @@ using Npgsql;
 using ProfileService.Application.Queries.GetMyAds;
 using ProfileService.Tests.Support;
 using Xunit;
+using ZiggyCreatures.Caching.Fusion;
 using AdDb = AdService.Infrastructure.Postgres.Data.AppDbContext;
 
 namespace ProfileService.Tests.Integration;
@@ -88,7 +94,7 @@ public sealed class AdSummaryTests : IAsyncLifetime
         services.AddDbContext<AdDb>(o => o.UseNpgsql(connection.ConnectionString)
             .AddInterceptors(new AuditableEntityInterceptor()));
         services.AddScoped<AdSummaryOutbox>();
-        services.AddSingleton(Mock.Of<HybridCache>());
+        services.AddFusionCache().AsHybridCache();
         services.AddLogging();
         var broker = new RabbitMQ.Client.ConnectionFactory
         {
@@ -159,6 +165,13 @@ public sealed class AdSummaryTests : IAsyncLifetime
             (await PendingCountAsync()).Should().Be(0);
             await _system.StopConsumersAsync();
 
+            var files = Mock.Of<IFileStorage>();
+            var detail = new GetAdByIdQueryHandler(ads, files, provider.GetRequiredService<HybridCache>());
+            var request = new GetAdByIdQuery(ad.Id, owner);
+            var cached = (await detail.Handle(request, default)).Value;
+            cached.Seller.DisplayName.Should().BeNull();
+            (await detail.Handle(request, default)).Value.Should().BeSameAs(cached);
+
             var seller = SellerContact.Of(owner, "Ad contact", PhoneNumber.Of("+123456").Value).Value;
             var car = CarSnapshot.Of(null, BrandSnapshot.Of(1, "BMW").Value, null, null, null, null,
                 null, null, 2019, null, null, null, null).Value;
@@ -185,6 +198,38 @@ public sealed class AdSummaryTests : IAsyncLifetime
             match.Car.Year.Should().Be(car.Year);
             match.Price!.Amount.Should().Be(ad.Price!.Amount);
             results.Single(x => x.AdId == other.Id.ToString()).PhoneNumber.Should().BeNull();
+
+            var listing = new GetAdsHandler(ads, files);
+            await AssertContactsAsync();
+            await using (var edit = _system.Context())
+            {
+                var profile = await edit.UserProfiles.SingleAsync();
+                profile.ReplaceProfile(profile.Username, profile.Email, "Updated", profile.Surname,
+                    ProfileService.Domain.ValueObjects.PhoneNumber.Of("+987654").Value).IsSuccess.Should().BeTrue();
+                await edit.SaveChangesAsync();
+            }
+
+            await AssertContactsAsync();
+
+            async Task AssertContactsAsync()
+            {
+                var filter = new AdFilter(owner, null, null, null, null, null, null, null, null, null, null,
+                    null, null, null, null, null, null, null, null, null, null);
+                var page = await listing.Handle(
+                    new GetAdsQuery(owner, filter, new PageParameters(), false, GetAdsQuery.Newest), default);
+                var summaries = (await query.Handle(new GetMyAdsQuery(owner), default)).Value;
+                foreach (var source in new[] { ad, other })
+                {
+                    var current = (await detail.Handle(new GetAdByIdQuery(source.Id, owner), default)).Value;
+                    var item = page.Value.Items.Single(x => x.AdId == source.Id);
+                    var summary = summaries.Single(x => x.AdId == source.Id.ToString());
+                    current.Seller.DisplayName.Should().Be(source.Seller.DisplayName);
+                    (current.Seller.PhoneNumber?.Number).Should().Be(source.Seller.PhoneNumber?.E164);
+                    item.Seller.Should().Be(current.Seller);
+                    summary.DisplayName.Should().Be(current.Seller.DisplayName);
+                    summary.PhoneNumber.Should().Be(current.Seller.PhoneNumber?.Number);
+                }
+            }
 
             ad.Delete().IsSuccess.Should().BeTrue();
             await ads.SaveChangesAsync();

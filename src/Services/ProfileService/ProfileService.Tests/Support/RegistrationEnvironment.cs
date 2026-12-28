@@ -101,6 +101,7 @@ internal sealed class RegistrationEnvironment : IAsyncDisposable
         var services = new ServiceCollection();
         services.AddLogging(builder => builder.AddProvider(new CaptureLogs(Logs)));
         services.ConfigureHttpClientDefaults(client => client.ConfigurePrimaryHttpMessageHandler(() => Keycloak));
+        services.Configure<MassTransit.MassTransitHostOptions>(options => options.WaitUntilStarted = true);
         services.ConfigureDbContext<AppDbContext>(options => options.AddInterceptors(_failures));
         services.AddPostgresInfrastructure(config)
             .AddKeycloakInfrastructure(config)

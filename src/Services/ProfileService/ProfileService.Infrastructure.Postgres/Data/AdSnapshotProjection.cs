@@ -28,6 +28,13 @@ public sealed class AdSnapshotProjection(AppDbContext db)
     {
         var ownerId = profile.KeycloakId;
         await LockOwnerAsync(ownerId, ct);
+        if (state == EntityState.Added && await db.DeletedProfiles.AnyAsync(x => x.OwnerId == ownerId, ct))
+        {
+            // A registration can still hold an account read before the deletion committed.
+            db.Entry(profile).State = EntityState.Detached;
+            return;
+        }
+
         var pending = await db.PendingAdSnapshots.Where(x => x.OwnerId == ownerId).ToListAsync(ct);
         if (state == EntityState.Deleted)
         {
